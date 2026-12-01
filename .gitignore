@@ -61,3 +61,6 @@ htmlcov/
 *.sqlite3
 *.task
 *.pth
+
+# Claude desktop app preview config (local only)
+/.claude/
