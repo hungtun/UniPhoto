@@ -47,7 +47,7 @@ DEFAULT_SQLITE_PATH = RESOLVED_DATA_DIR / "uniphoto.db"
 
 class Settings(BaseSettings):
     PROJECT_NAME: str = "UniPhoto API"
-    VERSION: str = "0.2.0"
+    VERSION: str = "0.3.0"
     API_V1_STR: str = "/api/v1"
     ENVIRONMENT: str = "development"
     DEBUG: bool = True

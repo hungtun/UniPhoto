@@ -15,6 +15,7 @@ import argparse
 import math
 import os
 import shutil
+import unicodedata
 from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
@@ -347,6 +348,154 @@ def generate_demo_dataset(target_dir: Path, overwrite: bool = False) -> None:
     )
 
 
+def _render_ui_screenshot_card(
+    size: tuple[int, int] = (1280, 800),
+    accent: tuple[int, int, int] = (10, 132, 255),
+    card_tint: tuple[int, int, int] = (34, 34, 38),
+) -> Image.Image:
+    """Render a clean macOS-style UI window card PNG for screenshot category testing."""
+    w, h = size
+    img = Image.new("RGB", (w, h), (22, 22, 24))
+    draw = ImageDraw.Draw(img)
+
+    # Window titlebar + macOS traffic-light dots
+    draw.rectangle([0, 0, w, 52], fill=(28, 28, 30))
+    draw.line([(0, 52), (w, 52)], fill=(54, 54, 58), width=2)
+    for idx, col in enumerate(((255, 95, 86), (255, 189, 46), (39, 201, 63))):
+        cx = 28 + idx * 24
+        draw.ellipse([cx - 7, 19, cx + 7, 33], fill=col)
+
+    # Sidebar & metric cards
+    sidebar_w = int(w * 0.22)
+    draw.rectangle([0, 53, sidebar_w, h], fill=(32, 32, 36))
+    for row in range(5):
+        y0 = 84 + row * 48
+        fill = accent if row == 0 else (48, 48, 52)
+        draw.rounded_rectangle([18, y0, sidebar_w - 18, y0 + 34], radius=8, fill=fill)
+
+    gx0 = sidebar_w + 32
+    card_w = (w - gx0 - 64) // 2
+    for idx in range(4):
+        col_i = idx % 2
+        row_i = idx // 2
+        x0 = gx0 + col_i * (card_w + 24)
+        y0 = 84 + row_i * 220
+        draw.rounded_rectangle(
+            [x0, y0, x0 + card_w, y0 + 190],
+            radius=14,
+            fill=card_tint,
+            outline=(68, 68, 74),
+            width=2,
+        )
+        draw.rounded_rectangle([x0 + 20, y0 + 24, x0 + 68, y0 + 72], radius=10, fill=accent)
+        draw.rounded_rectangle([x0 + 20, y0 + 96, x0 + card_w - 40, y0 + 114], radius=5, fill=(229, 229, 234))
+        draw.rounded_rectangle([x0 + 20, y0 + 130, x0 + card_w - 110, y0 + 144], radius=5, fill=(142, 142, 147))
+
+    return img
+
+
+def generate_extra_category_samples(target_dir: Path) -> None:
+    """Create extra sample files in `target_dir / 'Extras'` for Screenshots, Blurry, Large, and Video categories."""
+    extras_dir = target_dir / "Extras"
+    extras_dir.mkdir(parents=True, exist_ok=True)
+    created: list[str] = []
+
+    # 1. Multilingual screenshots (macOS English & Vietnamese NFC filenames)
+    en_shot = extras_dir / "Screenshot 2026-11-30 at 10.00.00.png"
+    _render_ui_screenshot_card(size=(1280, 800), accent=(10, 132, 255)).save(
+        en_shot, format="PNG"
+    )
+    created.append(en_shot.name)
+
+    vi_name = unicodedata.normalize("NFC", "Ảnh màn hình 2026-11-30.png")
+    vi_shot = extras_dir / vi_name
+    _render_ui_screenshot_card(
+        size=(1200, 760), accent=(94, 92, 230), card_tint=(38, 36, 44)
+    ).save(vi_shot, format="PNG")
+    created.append(vi_shot.name)
+
+    # 2. Standalone heavily Gaussian-blurred landscape photo (unique scene so it does not cluster/duplicate)
+    blurry_scene = _render_landscape_scene(
+        size=(1440, 1080),
+        shift_x=-180,
+        shift_y=90,
+        sky_tint=(42, 108, 168),
+        sun_color=(255, 240, 196),
+        accent_hue=(34, 82, 74),
+    ).filter(ImageFilter.GaussianBlur(radius=6.0))
+    blurry_path = extras_dir / "IMG_5001_Standalone_Blurry.jpg"
+    blurry_scene.save(blurry_path, format="JPEG", quality=92)
+    created.append(blurry_path.name)
+
+    # 3. High-resolution high-entropy photo (>= 15 MB at quality=100)
+    large_path = extras_dir / "IMG_5002_UltraLarge_Photo.jpg"
+    rng = np.random.RandomState(5002)
+    w_large, h_large = 4200, 3150
+    yy, xx = np.mgrid[0:h_large, 0:w_large].astype(np.float32)
+    base = np.empty((h_large, w_large, 3), dtype=np.float32)
+    base[..., 0] = 95.0 + 55.0 * np.sin(xx * 0.003)
+    base[..., 1] = 110.0 + 50.0 * np.cos(yy * 0.004)
+    base[..., 2] = 135.0 + 45.0 * np.sin((xx + yy) * 0.002)
+    fine_noise = rng.randint(-110, 111, size=(h_large, w_large, 3)).astype(np.float32)
+    med = rng.randn(h_large // 4 + 2, w_large // 4 + 2, 3).astype(np.float32)
+    med_up = np.stack(
+        [
+            np.asarray(
+                Image.fromarray(med[:, :, c], mode="F").resize(
+                    (w_large, h_large), Image.Resampling.BILINEAR
+                ),
+                dtype=np.float32,
+            )
+            for c in range(3)
+        ],
+        axis=-1,
+    )
+    large_arr = np.clip(base + fine_noise + med_up * 36.0, 0, 255).astype(np.uint8)
+    Image.fromarray(large_arr, mode="RGB").save(
+        large_path, format="JPEG", quality=100, subsampling=0
+    )
+    large_size = large_path.stat().st_size
+    if large_size < 15 * 1024 * 1024:
+        raise RuntimeError(
+            f"Expected {large_path.name} >= 15 MiB, got {large_size} bytes"
+        )
+    created.append(f"{large_path.name} ({large_size / (1024 * 1024):.1f} MiB)")
+
+    # 4. Short 2-second animated MP4 clip (480x360 @ 15fps = 30 frames), skipping gracefully if cv2 fails
+    video_path = extras_dir / "VID_5003_SunsetClip.mp4"
+    try:
+        import cv2  # type: ignore
+
+        fourcc = cv2.VideoWriter_fourcc(*"mp4v")
+        writer = cv2.VideoWriter(str(video_path), fourcc, 15.0, (480, 360))
+        try:
+            if not writer.isOpened():
+                raise RuntimeError("cv2.VideoWriter failed to open mp4v stream")
+            for frame_idx in range(30):
+                pil_frame = _render_landscape_scene(
+                    size=(480, 360),
+                    shift_x=int((frame_idx - 15) * 3),
+                    shift_y=int(math.sin(frame_idx * 0.2) * 8),
+                    sky_tint=(195, 86, 102),
+                    sun_color=(255, 224, 130),
+                    accent_hue=(68, 54, 96),
+                )
+                bgr_frame = np.asarray(pil_frame, dtype=np.uint8)[:, :, ::-1]
+                writer.write(bgr_frame)
+        finally:
+            writer.release()
+
+        if video_path.is_file() and video_path.stat().st_size > 0:
+            created.append(video_path.name)
+        else:
+            video_path.unlink(missing_ok=True)
+    except Exception as exc:
+        video_path.unlink(missing_ok=True)
+        print(f"   ⚠️ Skipped video sample {video_path.name} ({exc})")
+
+    print(f"   Extra category samples in {extras_dir}: {', '.join(created)}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(
         description="Generate a safe UniPhoto demo photo folder."
@@ -363,9 +512,9 @@ def main() -> None:
         help="Delete and recreate output_dir if it already exists",
     )
     args = parser.parse_args()
-    generate_demo_dataset(
-        Path(os.path.abspath(args.output_dir)), overwrite=args.overwrite
-    )
+    target_path = Path(os.path.abspath(args.output_dir))
+    generate_demo_dataset(target_path, overwrite=args.overwrite)
+    generate_extra_category_samples(target_path)
 
 
 if __name__ == "__main__":

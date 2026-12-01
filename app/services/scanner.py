@@ -1,5 +1,7 @@
 import os
+import sys
 import time
+import unicodedata
 from datetime import datetime
 from functools import lru_cache
 from typing import Any, Dict, List, Optional, Tuple
@@ -8,6 +10,7 @@ import numpy as np
 from PIL import ExifTags, Image
 from sqlalchemy.orm import Session
 
+from app.core.constants import SCREENSHOT_NAME_RE, VIDEO_EXTENSIONS
 from app.models.models import Photo
 from app.services.progress_tracker import (
     is_cancel_requested,
@@ -94,6 +97,104 @@ def calculate_phash(
     return f"{int(bit_string, 2):0>{width}x}"
 
 
+def calculate_blur_score(gray: Image.Image) -> float:
+    """Lightweight scan-time contrast-normalized edge-sharpness ratio on downsampled grayscale."""
+    if gray.mode != "L":
+        gray = gray.convert("L")
+    factor = max(1, max(gray.size) // 512)
+    small = gray.reduce(factor) if factor > 1 else gray
+    a = np.asarray(small, dtype=np.float32)
+    if a.shape[0] < 3 or a.shape[1] < 3:
+        return 100.0
+    lap = (
+        a[:-2, 1:-1]
+        + a[2:, 1:-1]
+        + a[1:-1, :-2]
+        + a[1:-1, 2:]
+        - 4.0 * a[1:-1, 1:-1]
+    )
+    gx = a[1:-1, 2:] - a[1:-1, :-2]
+    gy = a[2:, 1:-1] - a[:-2, 1:-1]
+    grad = np.hypot(gx, gy)
+    mask = grad >= np.percentile(grad, 98)
+    edge_grad = float(grad[mask].mean()) if mask.any() else 0.0
+    if edge_grad < 3.0:
+        return 100.0
+    ratio = float(np.abs(lap)[mask].mean()) / edge_grad
+    return round(min(100.0, ratio * 100.0), 1)
+
+
+def detect_screenshot(file_path: str, img: Image.Image) -> bool:
+    """Detect screenshots via localized filename, EXIF UserComment, or macOS Spotlight xattr."""
+    base_nfc = unicodedata.normalize("NFC", os.path.basename(file_path)).lower()
+    if SCREENSHOT_NAME_RE.search(base_nfc):
+        return True
+
+    try:
+        exif = img.getexif()
+        if exif:
+            candidates = [exif.get(0x9286)]
+            try:
+                exif_ifd = exif.get_ifd(0x8769)
+                if exif_ifd:
+                    candidates.append(exif_ifd.get(0x9286))
+            except Exception:
+                pass
+            for val in candidates:
+                if isinstance(val, bytes):
+                    text_val = val.decode("utf-8", errors="ignore").replace("\x00", "")
+                    if "screenshot" in text_val.lower():
+                        return True
+                elif isinstance(val, str):
+                    if "screenshot" in val.lower():
+                        return True
+    except Exception:
+        pass
+
+    if sys.platform == "darwin" and hasattr(os, "getxattr"):
+        try:
+            if os.getxattr(file_path, "com.apple.metadata:kMDItemIsScreenCapture") is not None:
+                return True
+        except OSError:
+            pass
+
+    return False
+
+
+def _probe_video(path: str) -> Tuple[Optional[int], Optional[int], Optional[float]]:
+    """Probe video dimensions and duration using OpenCV VideoCapture without embedding/scoring."""
+    try:
+        import cv2
+    except ImportError:
+        return None, None, None
+
+    cap = None
+    try:
+        cap = cv2.VideoCapture(path)
+        if not cap or not cap.isOpened():
+            return None, None, None
+        w_raw = cap.get(cv2.CAP_PROP_FRAME_WIDTH)
+        h_raw = cap.get(cv2.CAP_PROP_FRAME_HEIGHT)
+        fps = cap.get(cv2.CAP_PROP_FPS)
+        frame_count = cap.get(cv2.CAP_PROP_FRAME_COUNT)
+        width = int(round(w_raw)) if w_raw and w_raw > 0 else None
+        height = int(round(h_raw)) if h_raw and h_raw > 0 else None
+        duration = (
+            round(float(frame_count / fps), 2)
+            if fps and fps > 0 and frame_count and frame_count > 0
+            else None
+        )
+        return width, height, duration
+    except Exception:
+        return None, None, None
+    finally:
+        if cap is not None:
+            try:
+                cap.release()
+            except Exception:
+                pass
+
+
 def scan_directory(folder_path: str, db: Session, progress_callback=None) -> Dict[str, Any]:
     abs_folder_path = os.path.abspath(folder_path)
     if not os.path.isdir(abs_folder_path):
@@ -102,8 +203,9 @@ def scan_directory(folder_path: str, db: Session, progress_callback=None) -> Dic
     reset_cancel()
     start_time = time.time()
     IGNORED_DIRS = {".git", ".venv", "venv", "node_modules", "__pycache__", "Library", ".Trash"}
+    all_supported = SUPPORTED_EXTENSIONS | VIDEO_EXTENSIONS
 
-    # Bước 0: Thu thập danh sách toàn bộ file ảnh trước để biết tổng số lượng ảnh (total_files)
+    # Bước 0: Thu thập danh sách toàn bộ file ảnh/video trước để biết tổng số lượng file (total_files)
     all_image_paths: List[str] = []
     for root, dirs, files in os.walk(abs_folder_path):
         dirs[:] = [d for d in dirs if not d.startswith(".") and d not in IGNORED_DIRS]
@@ -111,7 +213,7 @@ def scan_directory(folder_path: str, db: Session, progress_callback=None) -> Dic
             if file_name.startswith("."):
                 continue
             ext = os.path.splitext(file_name)[1].lower()
-            if ext in SUPPORTED_EXTENSIONS:
+            if ext in all_supported:
                 all_image_paths.append(os.path.abspath(os.path.join(root, file_name)))
 
     total_found = len(all_image_paths)
@@ -144,15 +246,37 @@ def scan_directory(folder_path: str, db: Session, progress_callback=None) -> Dic
         )
 
         try:
+            ext = os.path.splitext(abs_file_path)[1].lower()
             # 1. Kiểm tra xem file theo đường dẫn này đã từng được lưu vào DB chưa
             existing_file = db.query(Photo).filter(Photo.file_path == abs_file_path).first()
             if existing_file:
-                if existing_file.width is None or existing_file.height is None:
+                if (existing_file.media_type or "image") == "image" and (
+                    existing_file.width is None
+                    or existing_file.height is None
+                    or existing_file.blur_score is None
+                    or existing_file.is_screenshot is None
+                ):
                     with Image.open(abs_file_path) as img:
                         w, h = _get_oriented_dimensions(img)
+                        blur_val = (
+                            calculate_blur_score(img.convert("L"))
+                            if existing_file.blur_score is None
+                            else existing_file.blur_score
+                        )
+                        screenshot_flag = (
+                            detect_screenshot(abs_file_path, img)
+                            if existing_file.is_screenshot is None
+                            else existing_file.is_screenshot
+                        )
                     with db.begin_nested():
-                        existing_file.width = w
-                        existing_file.height = h
+                        if existing_file.width is None or existing_file.height is None:
+                            existing_file.width = w
+                            existing_file.height = h
+                        if existing_file.blur_score is None:
+                            existing_file.blur_score = blur_val
+                        if existing_file.is_screenshot is None:
+                            existing_file.is_screenshot = screenshot_flag
+                        existing_file.media_type = existing_file.media_type or "image"
                         db.add(existing_file)
                         db.flush()
                     pending_commits += 1
@@ -168,11 +292,43 @@ def scan_directory(folder_path: str, db: Session, progress_callback=None) -> Dic
 
             file_size = os.path.getsize(abs_file_path)
 
-            # 2. Mở ảnh 1 lần bằng Pillow: đọc EXIF, kích thước hướng đúng và tính pHash (KHÔNG chấm điểm tự động)
+            if ext in VIDEO_EXTENSIONS:
+                w, h, dur = _probe_video(abs_file_path)
+                with db.begin_nested():
+                    new_photo = Photo(
+                        file_path=abs_file_path,
+                        file_size=file_size,
+                        width=w,
+                        height=h,
+                        duration_seconds=dur,
+                        timestamp=datetime.fromtimestamp(os.path.getmtime(abs_file_path)),
+                        phash=None,
+                        status="keep",
+                        media_type="video",
+                        is_screenshot=False,
+                        blur_score=None,
+                    )
+                    db.add(new_photo)
+                    db.flush()
+                new_added += 1
+                pending_commits += 1
+                if pending_commits >= 100:
+                    db.commit()
+                    pending_commits = 0
+                processed_items.append(new_photo)
+                processed_so_far += 1
+                if progress_callback:
+                    progress_callback(idx, new_added, exact_duplicates, file_name)
+                continue
+
+            # 2. Mở ảnh 1 lần bằng Pillow: đọc EXIF, kích thước hướng đúng, pHash, blur_score & screenshot (KHÔNG chấm điểm chất lượng sâu)
             with Image.open(abs_file_path) as img:
                 dt_original = get_image_timestamp(abs_file_path, img)
                 width, height = _get_oriented_dimensions(img)
-                hash_str = calculate_phash(img)
+                gray = img.convert("L")
+                hash_str = calculate_phash(gray)
+                blur_val = calculate_blur_score(gray)
+                screenshot_flag = detect_screenshot(abs_file_path, img)
 
             # 3 & 4. Kiểm tra trùng lặp pHash và lưu vào DB theo lô 100 thao tác
             is_dup = False
@@ -207,6 +363,9 @@ def scan_directory(folder_path: str, db: Session, progress_callback=None) -> Dic
                     timestamp=dt_original,
                     phash=hash_str,
                     status=status,
+                    media_type="image",
+                    is_screenshot=screenshot_flag,
+                    blur_score=blur_val,
                 )
                 db.add(new_photo)
                 db.flush()

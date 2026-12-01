@@ -1,5 +1,6 @@
 import asyncio
 import importlib.util
+import io
 import json
 import math
 import os
@@ -8,16 +9,18 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import unicodedata
 import unittest
 from datetime import datetime
 from pathlib import Path
 from unittest.mock import patch
 
+import cv2
 import imagehash
 import numpy as np
 import torch
 import torch.nn as nn
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 from sklearn.metrics.pairwise import cosine_similarity
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import sessionmaker
@@ -26,9 +29,10 @@ from torchvision.models import MobileNet_V2_Weights, mobilenet_v2
 import app.services.ai_engine as ai_engine_mod
 import app.services.scanner as scanner_mod
 from app.core.config import Settings, is_packaged_runtime, resolve_data_dir, settings
-from app.core.database import Base
+from app.core.constants import BLUR_SCORE_THRESHOLD, LARGE_IMAGE_MIN_BYTES
+from app.core.database import Base, get_db
 from app.main import app as fastapi_app
-from app.models.models import Cluster, Photo
+from app.models.models import CleanupHistory, Cluster, Photo
 from app.services.aesthetic_scorer import (
     CANONICAL_AESTHETIC_TAGS,
     _resolve_face_task_path,
@@ -46,17 +50,30 @@ from app.services.ai_engine import (
 from app.services.photo_service import (
     _get_unmounted_volume_name,
     _serialize_photo,
+    add_to_bin,
+    empty_bin,
+    generate_thumbnail_bytes,
+    get_library_summary,
     list_ai_clusters,
+    list_bin,
+    list_category,
     list_duplicate_groups,
     remove_multiple_photos,
     remove_photo,
+    reset_all_data,
+    restore_from_bin,
 )
 from app.services.progress_tracker import get_progress, request_cancel, reset_cancel
 from app.services.quality_scorer import (
     _imread_unicode_bgr as quality_imread_unicode_bgr,
     evaluate_photo_quality,
 )
-from app.services.scanner import calculate_phash, scan_directory
+from app.services.scanner import (
+    calculate_blur_score,
+    calculate_phash,
+    detect_screenshot,
+    scan_directory,
+)
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 LIVE_DB_PATH = REPO_ROOT / "data" / "uniphoto.db"
@@ -1887,6 +1904,493 @@ class TestUniPhotoPipeline(unittest.TestCase):
                 check=False,
             )
             self.assertNotEqual(drift_check.returncode, 0)
+
+    def test_13_media_categories_bin_and_history(self) -> None:
+        cat_dir = self.photos_dir / "CategoryMixed"
+        cat_dir.mkdir(parents=True, exist_ok=True)
+
+        # 1) Sharp edge-rich scene vs strongly blurred scene (GaussianBlur radius >= 4)
+        sharp_scene = _render_sailboat_horizon_frame(tilt_deg=0.0, shift_x=0)
+        sharp_path = cat_dir / "IMG_sharp_scene.jpg"
+        sharp_scene.save(sharp_path, format="JPEG", quality=92)
+
+        blurry_path = cat_dir / "IMG_blurry_scene.jpg"
+        sharp_scene.filter(ImageFilter.GaussianBlur(radius=5.0)).save(
+            blurry_path, format="JPEG", quality=92
+        )
+
+        # Create an exact duplicate of blurry_path (smaller file size) so it belongs to BOTH
+        # duplicates (non-largest) AND blurry — verifying zero double counting in total_reclaimable_bytes!
+        blurry_dup_path = cat_dir / "IMG_blurry_scene_copy.jpg"
+        sharp_scene.filter(ImageFilter.GaussianBlur(radius=5.0)).save(
+            blurry_dup_path, format="JPEG", quality=70
+        )
+        self.assertGreater(blurry_path.stat().st_size, blurry_dup_path.stat().st_size)
+
+        # 2) Screenshots: English filename, NFD Vietnamese filename, and a regular PNG without EXIF
+        ss_en_path = cat_dir / "Screenshot 2026-11-30 at 10.00.00.png"
+        ss_en_img = Image.new("RGB", (640, 400), (28, 30, 36))
+        ImageDraw.Draw(ss_en_img).rectangle([40, 40, 600, 360], outline=(120, 180, 255), width=4)
+        ss_en_img.save(ss_en_path, format="PNG")
+
+        nfd_name = unicodedata.normalize("NFD", "Ảnh màn hình 2026.png")
+        ss_vn_path = cat_dir / nfd_name
+        ss_en_img.save(ss_vn_path, format="PNG")
+
+        plain_png_path = cat_dir / "graphic_no_exif.png"
+        plain_png = Image.new("RGB", (512, 512), (240, 240, 240))
+        ImageDraw.Draw(plain_png).rectangle([80, 80, 432, 432], fill=(32, 96, 180))
+        plain_png.save(plain_png_path, format="PNG")
+
+        # 3) >15 MB large image (high-entropy RGB noise saved at quality=100, subsampling=0)
+        large_img_path = cat_dir / "IMG_ultra_large.jpg"
+        rng = np.random.RandomState(20261130)
+        noise_arr = rng.randint(0, 256, size=(2800, 3800, 3), dtype=np.uint8)
+        Image.fromarray(noise_arr, mode="RGB").save(
+            large_img_path, format="JPEG", quality=100, subsampling=0
+        )
+        self.assertGreaterEqual(large_img_path.stat().st_size, LARGE_IMAGE_MIN_BYTES)
+
+        # 4) 2-second MP4 video via OpenCV VideoWriter
+        video_path = cat_dir / "VID_2sec_clip.mp4"
+        video_created = False
+        try:
+            fourcc = cv2.VideoWriter_fourcc(*"mp4v")
+            writer = cv2.VideoWriter(str(video_path), fourcc, 15.0, (320, 240))
+            if writer.isOpened():
+                for f_idx in range(30):
+                    frame = np.zeros((240, 320, 3), dtype=np.uint8)
+                    frame[:, :, 0] = (f_idx * 8) % 255
+                    frame[:, :, 2] = 200
+                    cv2.circle(frame, (40 + f_idx * 8, 120), 28, (255, 255, 255), -1)
+                    writer.write(frame)
+                writer.release()
+                video_created = video_path.is_file() and video_path.stat().st_size > 0
+            else:
+                writer.release()
+        except Exception:
+            video_created = False
+
+        scan_res = scan_directory(str(cat_dir), self.db)
+        expected_total = 7 + (1 if video_created else 0)
+        self.assertEqual(scan_res["total_found"], expected_total)
+        self.assertEqual(scan_res["errors_count"], 0)
+
+        by_path = {p.file_path: p for p in self.db.query(Photo).all()}
+        p_sharp = by_path[os.path.abspath(sharp_path)]
+        p_blur = by_path[os.path.abspath(blurry_path)]
+        p_blur_copy = by_path[os.path.abspath(blurry_dup_path)]
+        p_ss_en = by_path[os.path.abspath(ss_en_path)]
+        p_ss_vn = by_path[os.path.abspath(ss_vn_path)]
+        p_plain_png = by_path[os.path.abspath(plain_png_path)]
+        p_large = by_path[os.path.abspath(large_img_path)]
+
+        # Blur score separation
+        self.assertIsNotNone(p_sharp.blur_score)
+        self.assertIsNotNone(p_blur.blur_score)
+        self.assertGreaterEqual(p_sharp.blur_score or 0.0, BLUR_SCORE_THRESHOLD)
+        self.assertLess(p_blur.blur_score or 999.0, BLUR_SCORE_THRESHOLD)
+        self.assertLess(p_blur_copy.blur_score or 999.0, BLUR_SCORE_THRESHOLD)
+
+        # Screenshot detection (matches EN + NFD VI, ignores plain PNG without EXIF)
+        self.assertTrue(bool(p_ss_en.is_screenshot))
+        self.assertTrue(bool(p_ss_vn.is_screenshot))
+        self.assertFalse(bool(p_plain_png.is_screenshot))
+        self.assertFalse(bool(p_sharp.is_screenshot))
+
+        # Verify EXIF UserComment screenshot detection directly
+        exif_ss = Image.Exif()
+        exif_ss[0x9286] = b"ASCII\x00\x00\x00Screenshot"
+        exif_img_path = cat_dir / "generic_name_with_exif.jpg"
+        sharp_scene.save(exif_img_path, format="JPEG", quality=85, exif=exif_ss.tobytes())
+        with Image.open(exif_img_path) as im_exif:
+            self.assertTrue(detect_screenshot(str(exif_img_path), im_exif))
+        exif_img_path.unlink()
+
+        # Verify clustering ignores video
+        if video_created:
+            with self.subTest("video_scan_cluster_and_thumbnail"):
+                p_vid = by_path[os.path.abspath(video_path)]
+                self.assertEqual(p_vid.media_type, "video")
+                self.assertIsNone(p_vid.phash)
+                self.assertIsNone(p_vid.blur_score)
+                self.assertFalse(bool(p_vid.is_screenshot))
+                self.assertEqual((p_vid.width, p_vid.height), (320, 240))
+                self.assertIsNotNone(p_vid.duration_seconds)
+                self.assertAlmostEqual(p_vid.duration_seconds or 0.0, 2.0, delta=0.5)
+
+                c_res = cluster_unassigned_photos(self.db)
+                self.assertFalse(c_res["cancelled"])
+                self.db.refresh(p_vid)
+                self.assertIsNone(p_vid.cluster_id)
+
+                thumb_bytes = generate_thumbnail_bytes(self.db, p_vid.id, max_size=240)
+                with Image.open(io.BytesIO(thumb_bytes)) as thumb_img:
+                    self.assertEqual(thumb_img.format, "JPEG")
+                    self.assertLessEqual(max(thumb_img.size), 240)
+
+        # Category queries
+        blurry_cat = list_category(self.db, "blurry", sort="size")
+        blurry_ids = {item["id"] for item in blurry_cat["items"]}
+        self.assertIn(p_blur.id, blurry_ids)
+        self.assertIn(p_blur_copy.id, blurry_ids)
+        self.assertNotIn(p_sharp.id, blurry_ids)
+        self.assertNotIn(p_ss_en.id, blurry_ids)
+
+        ss_cat = list_category(self.db, "screenshots", sort="newest")
+        ss_ids = {item["id"] for item in ss_cat["items"]}
+        self.assertEqual(ss_ids, {p_ss_en.id, p_ss_vn.id})
+
+        large_cat = list_category(self.db, "large", sort="size")
+        large_ids = {item["id"] for item in large_cat["items"]}
+        self.assertIn(p_large.id, large_ids)
+        if video_created:
+            self.assertIn(by_path[os.path.abspath(video_path)].id, large_ids)
+
+        # Summary union math with zero double counting:
+        # p_blur_copy is BOTH a duplicate non-largest AND in blurry, and p_large is excluded from reclaimable union
+        summary = get_library_summary(self.db)
+        self.assertEqual(summary["library"]["count"], expected_total)
+        # Note: p_ss_en & p_ss_vn also share identical pixels/pHash, so both ss_en & ss_vn appear in screenshots
+        # AND one of them is duplicate non-largest; union counts each unique ID once!
+        expected_union_ids = {
+            p_blur.id,
+            p_blur_copy.id,
+            p_ss_en.id,
+            p_ss_vn.id,
+        }
+        expected_union_bytes = sum(
+            self.db.get(Photo, pid).file_size for pid in expected_union_ids
+        )
+        self.assertEqual(summary["total_reclaimable_bytes"], expected_union_bytes)
+        self.assertLess(
+            summary["total_reclaimable_bytes"],
+            summary["categories"]["duplicates"]["reclaimable_bytes"]
+            + summary["categories"]["similars"]["reclaimable_bytes"]
+            + summary["categories"]["blurry"]["reclaimable_bytes"]
+            + summary["categories"]["screenshots"]["reclaimable_bytes"],
+        )
+        self.assertEqual(summary["categories"]["bin"]["count"], 0)
+
+        # Bin flow: add -> hidden from categories/duplicates -> restore -> re-add -> empty_bin
+        add_res = add_to_bin(self.db, [p_blur_copy.id, p_ss_vn.id])
+        self.assertEqual(add_res["count"], 2)
+        self.assertEqual(
+            add_res["bytes"], p_blur_copy.file_size + p_ss_vn.file_size
+        )
+
+        # Binned items must be hidden from categories & duplicate groups
+        self.assertNotIn(
+            p_blur_copy.id, {i["id"] for i in list_category(self.db, "blurry")["items"]}
+        )
+        self.assertNotIn(
+            p_ss_vn.id, {i["id"] for i in list_category(self.db, "screenshots")["items"]}
+        )
+        bin_listing = list_bin(self.db)
+        self.assertEqual(bin_listing["total_count"], 2)
+
+        # Restore 1 item
+        restored = restore_from_bin(self.db, [p_ss_vn.id], all_items=False)
+        self.assertEqual(restored["count"], 1)
+        self.assertEqual(list_bin(self.db)["total_count"], 1)
+        self.assertIn(
+            p_ss_vn.id, {i["id"] for i in list_category(self.db, "screenshots")["items"]}
+        )
+
+        # Add an unmounted-volume binned row to verify per-item error report on empty_bin
+        os.environ["UNIPHOTO_UNMOUNTED_VOLUMES"] = "OfflineCard"
+        offline_bin_photo = Photo(
+            file_path="/Volumes/OfflineCard/DCIM/IMG_offline.jpg",
+            file_size=4_000_000,
+            width=4000,
+            height=3000,
+            status="keep",
+            media_type="image",
+            in_bin=True,
+        )
+        self.db.add(offline_bin_photo)
+        self.db.commit()
+
+        empty_res = empty_bin(self.db)
+        self.assertEqual(empty_res["deleted_count"], 1)
+        self.assertEqual(empty_res["failed_count"], 1)
+        self.assertEqual(empty_res["freed_bytes"], p_blur_copy.file_size)
+        self.assertFalse(blurry_dup_path.exists())
+        self.assertTrue((self.trash_dir / blurry_dup_path.name).exists())
+
+        res_by_id = {r["id"]: r for r in empty_res["results"]}
+        self.assertTrue(res_by_id[p_blur_copy.id]["ok"])
+        self.assertIsNone(res_by_id[p_blur_copy.id]["error"])
+        self.assertFalse(res_by_id[offline_bin_photo.id]["ok"])
+        self.assertEqual(res_by_id[offline_bin_photo.id]["error"], "volume_disconnected")
+
+        # Offline binned photo remains safely in DB
+        self.assertIsNotNone(self.db.get(Photo, offline_bin_photo.id))
+
+        # CleanupHistory recorded and survives reset_all_data()
+        hist_rows = self.db.query(CleanupHistory).all()
+        self.assertEqual(len(hist_rows), 1)
+        self.assertEqual(hist_rows[0].photo_count, 1)
+        self.assertEqual(hist_rows[0].freed_bytes, p_blur_copy.file_size)
+
+        reset_all_data(self.db)
+        self.assertEqual(self.db.query(Photo).count(), 0)
+        self.assertEqual(self.db.query(Cluster).count(), 0)
+        self.assertEqual(self.db.query(CleanupHistory).count(), 1)
+        summary_after_reset = get_library_summary(self.db)
+        self.assertEqual(summary_after_reset["library"]["count"], 0)
+        self.assertEqual(
+            summary_after_reset["history"]["total_freed_bytes"],
+            p_blur_copy.file_size,
+        )
+        self.assertEqual(summary_after_reset["history"]["total_freed_count"], 1)
+
+    def test_14_video_range_streaming_and_perf_caches(self) -> None:
+        async def _asgi_request(
+            method: str,
+            path: str,
+            headers: list[tuple[bytes, bytes]] | None = None,
+            query_string: bytes = b"",
+        ) -> tuple[int, dict[str, str], bytes]:
+            messages: list[dict] = []
+            req_sent = False
+            done_event = asyncio.Event()
+
+            async def _receive() -> dict:
+                nonlocal req_sent
+                if not req_sent:
+                    req_sent = True
+                    return {"type": "http.request", "body": b"", "more_body": False}
+                await done_event.wait()
+                return {"type": "http.disconnect"}
+
+            async def _send(msg: dict) -> None:
+                messages.append(msg)
+                if msg.get("type") == "http.response.body" and not msg.get(
+                    "more_body", False
+                ):
+                    done_event.set()
+
+            req_headers = [(b"host", b"127.0.0.1:8000")]
+            if headers:
+                req_headers.extend(headers)
+
+            scope = {
+                "type": "http",
+                "asgi": {"version": "3.0"},
+                "http_version": "1.1",
+                "method": method,
+                "scheme": "http",
+                "path": path,
+                "raw_path": path.encode("utf-8"),
+                "query_string": query_string,
+                "headers": req_headers,
+                "client": ("127.0.0.1", 50000),
+                "server": ("127.0.0.1", 8000),
+            }
+            await fastapi_app(scope, _receive, _send)
+            start_msg = next(m for m in messages if m["type"] == "http.response.start")
+            resp_headers = {
+                k.decode("latin-1").lower(): v.decode("latin-1")
+                for k, v in start_msg.get("headers", [])
+            }
+            body_bytes = b"".join(
+                m.get("body", b"")
+                for m in messages
+                if m["type"] == "http.response.body"
+            )
+            return start_msg["status"], resp_headers, body_bytes
+
+        # 1) Create deterministic media bytes (.mp4) + real JPEG image for thumbnail/ETag tests
+        media_dir = self.root / "media_files"
+        media_dir.mkdir(parents=True, exist_ok=True)
+        video_path = media_dir / "range_sample.mp4"
+        video_payload = bytes((i * 17 + 3) % 256 for i in range(4096))
+        video_path.write_bytes(video_payload)
+
+        img_path = media_dir / "thumb_cache_sample.jpg"
+        _render_sunset_duplicate_scene(size=(480, 360)).save(
+            img_path, format="JPEG", quality=92
+        )
+
+        video_photo = Photo(
+            file_path=os.path.abspath(video_path),
+            file_size=len(video_payload),
+            width=320,
+            height=240,
+            status="keep",
+            media_type="video",
+            duration_seconds=2.5,
+        )
+        img_photo = Photo(
+            file_path=os.path.abspath(img_path),
+            file_size=img_path.stat().st_size,
+            width=480,
+            height=360,
+            status="keep",
+            media_type="image",
+        )
+        self.db.add_all([video_photo, img_photo])
+        self.db.commit()
+        self.db.refresh(video_photo)
+        self.db.refresh(img_photo)
+
+        serialized_vid = _serialize_photo(video_photo)
+        self.assertEqual(
+            serialized_vid["media_url"],
+            f"http://{settings.HOST}:{settings.PORT}{settings.API_V1_STR}/photos/{video_photo.id}/media",
+        )
+
+        def _override_get_db():
+            yield self.db
+
+        prev_overrides = dict(fastapi_app.dependency_overrides)
+        fastapi_app.dependency_overrides[get_db] = _override_get_db
+        try:
+            # 1a) Full GET /media (200)
+            st_full, hdr_full, body_full = asyncio.run(
+                _asgi_request("GET", f"/api/v1/photos/{video_photo.id}/media")
+            )
+            self.assertEqual(st_full, 200)
+            self.assertEqual(hdr_full.get("accept-ranges"), "bytes")
+            self.assertEqual(hdr_full.get("content-type"), "video/mp4")
+            self.assertEqual(hdr_full.get("content-length"), str(len(video_payload)))
+            self.assertEqual(body_full, video_payload)
+
+            # 1b) HEAD /media (200, empty body, Content-Length)
+            st_head, hdr_head, body_head = asyncio.run(
+                _asgi_request("HEAD", f"/api/v1/photos/{video_photo.id}/media")
+            )
+            self.assertEqual(st_head, 200)
+            self.assertEqual(body_head, b"")
+            self.assertEqual(hdr_head.get("accept-ranges"), "bytes")
+            self.assertEqual(hdr_head.get("content-length"), str(len(video_payload)))
+
+            # 1c) Range: bytes=0-1 (206, exact 2 bytes)
+            st_r1, hdr_r1, body_r1 = asyncio.run(
+                _asgi_request(
+                    "GET",
+                    f"/api/v1/photos/{video_photo.id}/media",
+                    headers=[(b"range", b"bytes=0-1")],
+                )
+            )
+            self.assertEqual(st_r1, 206)
+            self.assertEqual(hdr_r1.get("content-range"), f"bytes 0-1/{len(video_payload)}")
+            self.assertEqual(hdr_r1.get("content-length"), "2")
+            self.assertEqual(body_r1, video_payload[0:2])
+
+            # 1d) Range: bytes=10-59 (206, exact 50 bytes)
+            st_r2, hdr_r2, body_r2 = asyncio.run(
+                _asgi_request(
+                    "GET",
+                    f"/api/v1/photos/{video_photo.id}/media",
+                    headers=[(b"range", b"bytes=10-59")],
+                )
+            )
+            self.assertEqual(st_r2, 206)
+            self.assertEqual(
+                hdr_r2.get("content-range"), f"bytes 10-59/{len(video_payload)}"
+            )
+            self.assertEqual(hdr_r2.get("content-length"), "50")
+            self.assertEqual(body_r2, video_payload[10:60])
+
+            # 1e) Out-of-bounds Range: bytes=99999999- (416)
+            st_416, hdr_416, _ = asyncio.run(
+                _asgi_request(
+                    "GET",
+                    f"/api/v1/photos/{video_photo.id}/media",
+                    headers=[(b"range", b"bytes=99999999-")],
+                )
+            )
+            self.assertEqual(st_416, 416)
+            self.assertEqual(
+                hdr_416.get("content-range"), f"bytes */{len(video_payload)}"
+            )
+
+            # 2) Thumbnail cache hit + ETag / 304 Not Modified
+            first_thumb = generate_thumbnail_bytes(self.db, img_photo.id, max_size=240)
+            self.assertGreater(len(first_thumb), 0)
+            with patch("PIL.Image.open", side_effect=AssertionError("Cache miss!")) as open_spy:
+                second_thumb = generate_thumbnail_bytes(self.db, img_photo.id, max_size=240)
+                open_spy.assert_not_called()
+            self.assertEqual(first_thumb, second_thumb)
+
+            st_t1, hdr_t1, body_t1 = asyncio.run(
+                _asgi_request(
+                    "GET",
+                    f"/api/v1/photos/{img_photo.id}/thumbnail",
+                    query_string=b"size=240",
+                )
+            )
+            self.assertEqual(st_t1, 200)
+            self.assertEqual(body_t1, first_thumb)
+            etag = hdr_t1.get("etag")
+            self.assertTrue(bool(etag))
+            self.assertIn("max-age=86400", hdr_t1.get("cache-control", ""))
+
+            st_t2, hdr_t2, body_t2 = asyncio.run(
+                _asgi_request(
+                    "GET",
+                    f"/api/v1/photos/{img_photo.id}/thumbnail",
+                    headers=[(b"if-none-match", etag.encode("latin-1"))],
+                    query_string=b"size=240",
+                )
+            )
+            self.assertEqual(st_t2, 304)
+            self.assertEqual(body_t2, b"")
+            self.assertEqual(hdr_t2.get("etag"), etag)
+        finally:
+            fastapi_app.dependency_overrides = prev_overrides
+
+        # 3) _maybe_cleanup_missing_photos throttle, offset>0 skip, and sync=True force on file-backed DB
+        tmp_db_path = self.root / "throttle_test.db"
+        tmp_engine = create_engine(
+            f"sqlite:///{tmp_db_path}",
+            connect_args={"check_same_thread": False},
+        )
+        Base.metadata.create_all(bind=tmp_engine)
+        TmpSession = sessionmaker(autocommit=False, autoflush=False, bind=tmp_engine)
+        tmp_db = TmpSession()
+        prev_data_dir = settings.DATA_DIR
+        prev_disable_cache = os.environ.get("UNIPHOTO_DISABLE_CLEANUP_CACHE")
+        os.environ.pop("UNIPHOTO_DISABLE_CLEANUP_CACHE", None)
+        settings.DATA_DIR = str(self.root)
+        try:
+            f1 = self.photos_dir / "throttle_keep.jpg"
+            f2 = self.photos_dir / "throttle_dup.jpg"
+            sunset = _render_sunset_duplicate_scene(size=(320, 240))
+            _save_exact_phash_variant(sunset, f1, size_tier="large")
+            _save_exact_phash_variant(sunset, f2, size_tier="small")
+            scan_directory(str(self.photos_dir), tmp_db)
+
+            # First call populates throttle timestamp
+            sum_1 = get_library_summary(tmp_db)
+            initial_count = sum_1["library"]["count"]
+            self.assertGreaterEqual(initial_count, 2)
+
+            # Delete f2 externally; within 15s window summary & list_duplicate_groups skip cleanup
+            f2.unlink()
+            sum_2 = get_library_summary(tmp_db)
+            self.assertEqual(sum_2["library"]["count"], initial_count)
+            dups_throttled = list_duplicate_groups(tmp_db)
+            self.assertEqual(dups_throttled["total_groups"], 1)
+
+            # Even if throttle window elapsed, offset > 0 skips cleanup completely
+            with patch("app.services.photo_service._maybe_cleanup_missing_photos") as mock_maybe:
+                list_duplicate_groups(tmp_db, limit=10, offset=1)
+                mock_maybe.assert_not_called()
+
+            # sync=True forces immediate cleanup and removes the deleted file from DB
+            sum_synced = get_library_summary(tmp_db, sync=True)
+            self.assertEqual(sum_synced["library"]["count"], initial_count - 1)
+            dups_after = list_duplicate_groups(tmp_db, sync=True)
+            self.assertEqual(dups_after["total_groups"], 0)
+        finally:
+            settings.DATA_DIR = prev_data_dir
+            if prev_disable_cache is not None:
+                os.environ["UNIPHOTO_DISABLE_CLEANUP_CACHE"] = prev_disable_cache
+            tmp_db.close()
+            tmp_engine.dispose()
 
 
 if __name__ == "__main__":

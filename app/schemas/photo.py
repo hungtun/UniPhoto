@@ -13,6 +13,11 @@ class PhotoItemResponse(BaseModel):
     height: Optional[int] = None
     timestamp: Optional[datetime] = None
     status: str
+    media_type: str = "image"
+    is_screenshot: bool = False
+    blur_score: Optional[float] = None
+    duration_seconds: Optional[float] = None
+    in_bin: bool = False
     is_best: bool = False
     quality_score: Optional[float] = None
     sharpness_score: Optional[float] = None
@@ -26,6 +31,7 @@ class PhotoItemResponse(BaseModel):
     has_closed_eyes: Optional[bool] = None
     aesthetic_tags: List[str] = []
     thumbnail_url: str
+    media_url: Optional[str] = None
 
 
 class ClusterGroupItem(BaseModel):
@@ -63,3 +69,37 @@ class DuplicateListResponse(BaseModel):
 
 class OpenMultipleRequest(BaseModel):
     photo_ids: List[int]
+
+
+class CategoryListResponse(BaseModel):
+    kind: str
+    total_count: int
+    total_bytes: int = 0
+    disconnected_volumes: List[str] = []
+    items: List[PhotoItemResponse]
+
+
+class BinListResponse(BaseModel):
+    total_count: int
+    total_bytes: int = 0
+    disconnected_volumes: List[str] = []
+    items: List[PhotoItemResponse]
+
+
+class BinActionRequest(BaseModel):
+    photo_ids: List[int] = []
+    all: bool = False
+
+
+class CleanupItemResult(BaseModel):
+    id: int
+    file_name: str
+    ok: bool
+    error: Optional[str] = None
+
+
+class EmptyBinResponse(BaseModel):
+    deleted_count: int
+    freed_bytes: int
+    failed_count: int = 0
+    results: List[CleanupItemResult] = []

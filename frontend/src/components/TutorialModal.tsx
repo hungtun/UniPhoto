@@ -345,11 +345,11 @@ export default function TutorialModal({ open, onClose }: TutorialModalProps) {
       aria-labelledby="tutorial-modal-title"
       aria-describedby="tutorial-modal-desc"
       onClick={handleDismiss}
-      className="fixed inset-0 z-50 bg-black/55 backdrop-blur-sm flex items-center justify-center p-4 select-none"
+      className="lg-fade-in fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4 select-none"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="bg-[#262629]/95 backdrop-blur-2xl max-w-[480px] w-full rounded-2xl p-5 border border-white/[0.12] shadow-2xl"
+        className="lg-surface lg-pop-in max-w-[480px] w-full rounded-[22px] p-5"
       >
         {/* Top Bar: Step Pill + LanguageSwitcher + Skip */}
         <div className="flex items-center justify-between gap-2">
@@ -421,21 +421,11 @@ export default function TutorialModal({ open, onClose }: TutorialModalProps) {
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            {!isFinalStep && (
-              <button
-                type="button"
-                onClick={handleDismiss}
-                className="text-[12px] font-medium text-[#8E8E93] hover:text-[#F2F2F7] px-2.5 py-1.5 rounded-[7px] hover:bg-white/[0.06] transition-colors cursor-pointer"
-              >
-                {t.tutorial.btnSkip}
-              </button>
-            )}
-
             <button
               type="button"
               disabled={stepIndex === 0}
               onClick={handlePrev}
-              className="bg-[#3A3A3C] hover:bg-[#48484A] disabled:opacity-35 disabled:pointer-events-none px-3 py-1.5 rounded-[7px] text-[12.5px] font-medium text-[#F2F2F7] inline-flex items-center gap-1 transition-colors cursor-pointer"
+              className="lg-btn disabled:opacity-35 disabled:pointer-events-none px-3 py-1.5 rounded-full text-[12.5px] font-medium text-[#F2F2F7] inline-flex items-center gap-1 transition-colors cursor-pointer"
             >
               <IconChevronLeft className="w-[13px] h-[13px]" />
               <span>{t.tutorial.btnPrev}</span>
@@ -444,7 +434,7 @@ export default function TutorialModal({ open, onClose }: TutorialModalProps) {
             <button
               type="button"
               onClick={handleNextOrFinish}
-              className="bg-[#007AFF] hover:bg-[#0071EB] text-white px-3.5 py-1.5 rounded-[7px] text-[12.5px] font-medium inline-flex items-center gap-1 transition-colors shadow-xs cursor-pointer"
+              className="lg-btn-tint text-white px-3.5 py-1.5 rounded-full text-[12.5px] font-medium inline-flex items-center gap-1 transition-colors cursor-pointer"
             >
               <span>
                 {isFinalStep ? t.tutorial.btnFinish : t.tutorial.btnNext}

@@ -1,45 +1,28 @@
 import { useI18n } from "../i18n/I18nContext";
+import type { Language } from "../i18n/translations";
+import { LiquidSegmented } from "./LiquidGlass";
 
 interface LanguageSwitcherProps {
   compact?: boolean;
 }
+
+const OPTIONS: { value: Language; label: string }[] = [
+  { value: "vi", label: "VI" },
+  { value: "en", label: "EN" },
+];
 
 export default function LanguageSwitcher({
   compact = false,
 }: LanguageSwitcherProps) {
   const { lang, setLang, t } = useI18n();
 
-  const paddingCls = compact
-    ? "px-2 py-0.5 text-[11px]"
-    : "px-2.5 py-1 text-[11.5px]";
-
   return (
-    <div
+    <LiquidSegmented
+      value={lang}
+      options={OPTIONS}
+      onChange={setLang}
+      size={compact ? "sm" : "md"}
       title={t.app.switchLangTooltip}
-      className="bg-[#2C2C2E] border border-white/[0.06] inline-flex items-center rounded-[7px] p-[2px] shrink-0 select-none"
-    >
-      <button
-        type="button"
-        onClick={() => setLang("vi")}
-        className={`${paddingCls} rounded-[5px] font-medium tracking-wide transition-colors cursor-pointer ${
-          lang === "vi"
-            ? "bg-[#48484A] text-white shadow-sm"
-            : "text-[#98989D] hover:text-white"
-        }`}
-      >
-        VI
-      </button>
-      <button
-        type="button"
-        onClick={() => setLang("en")}
-        className={`${paddingCls} rounded-[5px] font-medium tracking-wide transition-colors cursor-pointer ${
-          lang === "en"
-            ? "bg-[#48484A] text-white shadow-sm"
-            : "text-[#98989D] hover:text-white"
-        }`}
-      >
-        EN
-      </button>
-    </div>
+    />
   );
 }

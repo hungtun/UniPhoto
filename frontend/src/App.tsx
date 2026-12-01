@@ -5,8 +5,11 @@ import "./App.css";
 import {
   ClusterGroup,
   DuplicateGroup,
+  LibrarySummaryResponse,
   ScanProgressState,
+  addToBinApi,
   checkBackendHealthApi,
+  fetchLibrarySummaryApi,
   fetchScanProgressApi,
   cancelScanApi,
   scanDirectoryApi,
@@ -14,7 +17,6 @@ import {
   scoreClusterAestheticsApi,
   fetchClustersApi,
   fetchDuplicatesApi,
-  deleteMultiplePhotosApi,
   resetDatabaseApi,
 } from "./api/PhotoApi";
 import {
@@ -26,7 +28,6 @@ import {
 } from "./utils/photoHelpers";
 import { useI18n } from "./i18n/I18nContext";
 import LanguageSwitcher from "./components/LanguageSwitcher";
-import GlassModal from "./components/GlassModal";
 import GlassToast, { ToastTone } from "./components/GlassToast";
 import TutorialModal, {
   hasSeenTutorial,
@@ -42,12 +43,16 @@ import {
 } from "./utils/updater";
 import HomePage from "./pages/HomePage";
 import ScanningPage from "./pages/ScanningPage";
+import OverviewPage from "./pages/OverviewPage";
 import ResultsPage from "./pages/ResultsPage";
 
 const PAGE_SIZE = 100;
 
 type ToastState =
   | { id: number; tone: "success"; kind: "trashed"; count: number; bytes: number }
+  | { id: number; tone: "success"; kind: "binned"; count: number; bytes: number }
+  | { id: number; tone: "success"; kind: "restored"; count: number }
+  | { id: number; tone: "success"; kind: "bin_emptied"; count: number; bytes: number }
   | { id: number; tone: "success"; kind: "aesthetic"; count: number }
   | { id: number; tone: "success"; kind: "update_up_to_date"; version: string }
   | { id: number; tone: "warning"; kind: "update_check_failed" }
@@ -57,7 +62,7 @@ type ToastState =
       id: number;
       tone: ToastTone;
       kind: "custom";
-      fallbackKey: "errScan" | "errCluster" | "errAesthetic" | "errCleanup";
+      fallbackKey: "errScan" | "errCluster" | "errAesthetic" | "errCleanup" | "errBinEmpty";
       customMessage?: string;
     };
 
@@ -71,7 +76,7 @@ function resolveDroppedFolderPath(rawPath: string): string {
   }
   const trimmed = rawPath.replace(/[\\/]+$/, "");
   if (!trimmed) return rawPath;
-  if (/\.(jpe?g|png|heic|heif)$/i.test(trimmed)) {
+  if (/\.(jpe?g|png|heic|heif|mov|mp4|m4v|avi|mkv)$/i.test(trimmed)) {
     const lastSlash = Math.max(
       trimmed.lastIndexOf("/"),
       trimmed.lastIndexOf("\\")
@@ -147,6 +152,28 @@ export default function App() {
 
   const [sidebarFilter, setSidebarFilter] =
     useState<SidebarFilter>("duplicates");
+  const [overviewRefreshKey, setOverviewRefreshKey] = useState<number>(0);
+  const [resultsRefreshVersion, setResultsRefreshVersion] = useState<number>(0);
+  const [categoryStats, setCategoryStats] = useState<{
+    blurry: { count: number; bytes: number };
+    screenshots: { count: number; bytes: number };
+    large: { count: number; bytes: number };
+    bin: { count: number; bytes: number };
+  }>({
+    blurry: { count: 0, bytes: 0 },
+    screenshots: { count: 0, bytes: 0 },
+    large: { count: 0, bytes: 0 },
+    bin: { count: 0, bytes: 0 },
+  });
+  const [librarySummary, setLibrarySummary] =
+    useState<LibrarySummaryResponse | null>(null);
+  const groupsLoadedRef = useRef<boolean>(false);
+  const autoSelectPendingRef = useRef<boolean>(true);
+  const lastFocusRefreshRef = useRef<number>(0);
+
+  const [binCount, setBinCount] = useState<number>(0);
+  const [libraryCount, setLibraryCount] = useState<number>(0);
+  const [libraryBytes, setLibraryBytes] = useState<number>(0);
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>(
     {}
   );
@@ -154,10 +181,6 @@ export default function App() {
     new Set()
   );
   const [isCleaning, setIsCleaning] = useState<boolean>(false);
-  const [cleanupConfirm, setCleanupConfirm] = useState<{
-    ids: number[];
-    selectedBytes: number;
-  } | null>(null);
 
   const [appVersion, setAppVersion] = useState<string>(FALLBACK_APP_VERSION);
   const [updateInfo, setUpdateInfo] = useState<UpdateInfo | null>(null);
@@ -177,7 +200,12 @@ export default function App() {
 
   const showErrorToast = useCallback(
     (
-      fallbackKey: "errScan" | "errCluster" | "errAesthetic" | "errCleanup",
+      fallbackKey:
+        | "errScan"
+        | "errCluster"
+        | "errAesthetic"
+        | "errCleanup"
+        | "errBinEmpty",
       err?: unknown
     ) => {
       const msg =
@@ -199,6 +227,18 @@ export default function App() {
     switch (toast.kind) {
       case "trashed":
         return t.app.toastTrashedSuccess(
+          toast.count,
+          formatBytes(toast.bytes)
+        );
+      case "binned":
+        return t.app.toastBinnedSuccess(
+          toast.count,
+          formatBytes(toast.bytes)
+        );
+      case "restored":
+        return t.app.toastRestoredSuccess(toast.count);
+      case "bin_emptied":
+        return t.app.toastBinEmptiedSuccess(
           toast.count,
           formatBytes(toast.bytes)
         );
@@ -241,21 +281,89 @@ export default function App() {
     }
   }, [scanStep, t]);
 
+  const applySummary = useCallback((summaryRes: LibrarySummaryResponse) => {
+    setLibrarySummary(summaryRes);
+    setCategoryStats({
+      blurry: {
+        count: summaryRes.categories.blurry.count,
+        bytes: summaryRes.categories.blurry.bytes,
+      },
+      screenshots: {
+        count: summaryRes.categories.screenshots.count,
+        bytes: summaryRes.categories.screenshots.bytes,
+      },
+      large: {
+        count: summaryRes.categories.large.count,
+        bytes: summaryRes.categories.large.bytes,
+      },
+      bin: {
+        count: summaryRes.categories.bin.count,
+        bytes: summaryRes.categories.bin.bytes,
+      },
+    });
+    setBinCount(summaryRes.categories.bin.count);
+    setLibraryCount(summaryRes.library.count);
+    setLibraryBytes(summaryRes.library.bytes);
+    setDisconnectedVolumes(
+      Array.from(new Set(summaryRes.disconnected_volumes ?? [])).sort()
+    );
+  }, []);
+
+  const loadSummaryOnly = useCallback(
+    async (
+      sync = false
+    ): Promise<{
+      dupGroupCount: number;
+      simGroupCount: number;
+      disconnectedCount: number;
+      libraryCount: number;
+    }> => {
+      try {
+        const summaryRes = await fetchLibrarySummaryApi(sync);
+        applySummary(summaryRes);
+        return {
+          dupGroupCount:
+            summaryRes.categories.duplicates.group_count ??
+            summaryRes.categories.duplicates.count,
+          simGroupCount:
+            summaryRes.categories.similars.group_count ??
+            summaryRes.categories.similars.count,
+          disconnectedCount: summaryRes.disconnected_volumes?.length ?? 0,
+          libraryCount: summaryRes.library.count,
+        };
+      } catch {
+        // Bỏ qua nếu server chưa bật ở màn hình Home
+        return {
+          dupGroupCount: 0,
+          simGroupCount: 0,
+          disconnectedCount: 0,
+          libraryCount: 0,
+        };
+      }
+    },
+    [applySummary]
+  );
+
   const loadData = useCallback(
     async (
-      autoSelectDuplicates = false
+      autoSelectDuplicates = false,
+      sync = false
     ): Promise<{
       dupCount: number;
       simCount: number;
       disconnectedCount: number;
+      libraryCount: number;
     }> => {
       try {
-        const [clusterRes, dupRes] = await Promise.all([
-          fetchClustersApi(PAGE_SIZE, 0),
-          fetchDuplicatesApi(PAGE_SIZE, 0),
+        const [clusterRes, dupRes, summaryRes] = await Promise.all([
+          fetchClustersApi(PAGE_SIZE, 0, sync),
+          fetchDuplicatesApi(PAGE_SIZE, 0, sync),
+          fetchLibrarySummaryApi(sync),
         ]);
+        groupsLoadedRef.current = true;
         setClusters(clusterRes.items);
         setDupGroups(dupRes.items);
+        applySummary(summaryRes);
 
         const nextSimTotal =
           clusterRes.total_clusters ?? clusterRes.items.length;
@@ -277,6 +385,7 @@ export default function App() {
         setDisconnectedVolumes(mergedVolumes);
 
         if (autoSelectDuplicates) {
+          autoSelectPendingRef.current = false;
           const autoIds = new Set<number>();
           const initialExpanded: Record<string, boolean> = {};
           dupRes.items.forEach((g, idx) => {
@@ -300,13 +409,19 @@ export default function App() {
           dupCount: nextDupTotal,
           simCount: nextSimTotal,
           disconnectedCount: mergedVolumes.length,
+          libraryCount: summaryRes.library.count,
         };
       } catch {
         // Bỏ qua nếu server chưa bật ở màn hình Home
-        return { dupCount: 0, simCount: 0, disconnectedCount: 0 };
+        return {
+          dupCount: 0,
+          simCount: 0,
+          disconnectedCount: 0,
+          libraryCount: 0,
+        };
       }
     },
-    []
+    [applySummary]
   );
 
   const loadMoreDuplicates = useCallback(async () => {
@@ -469,7 +584,7 @@ export default function App() {
         setBackendReady(true);
         setBootTimedOut(false);
         setIsBootingBackend(false);
-        void loadData(true);
+        void loadSummaryOnly(false);
         return;
       }
 
@@ -477,6 +592,13 @@ export default function App() {
       setBootTimedOut(false);
       const startedAt = Date.now();
       const maxWaitMs = 25_000;
+
+      const scheduleNextPoll = () => {
+        const delayMs = Date.now() - startedAt < 3000 ? 100 : 300;
+        pollTimer = window.setTimeout(() => {
+          void pollOnce();
+        }, delayMs);
+      };
 
       const pollOnce = async () => {
         if (cancelled) return;
@@ -486,21 +608,17 @@ export default function App() {
           setBackendReady(true);
           setBootTimedOut(false);
           setIsBootingBackend(false);
-          void loadData(true);
+          void loadSummaryOnly(false);
           return;
         }
         if (Date.now() - startedAt >= maxWaitMs) {
           setBootTimedOut(true);
           return;
         }
-        pollTimer = window.setTimeout(() => {
-          void pollOnce();
-        }, 350);
+        scheduleNextPoll();
       };
 
-      pollTimer = window.setTimeout(() => {
-        void pollOnce();
-      }, 350);
+      scheduleNextPoll();
     };
 
     void verifyBackend();
@@ -511,7 +629,16 @@ export default function App() {
         window.clearTimeout(pollTimer);
       }
     };
-  }, [bootAttempt, loadData]);
+  }, [bootAttempt, loadSummaryOnly]);
+
+  // Tải danh sách nhóm trùng/tương tự theo nhu cầu khi vào màn hình Results
+  useEffect(() => {
+    if (screen === "results" && backendReady && !groupsLoadedRef.current) {
+      const shouldAutoSelect = autoSelectPendingRef.current;
+      autoSelectPendingRef.current = false;
+      void loadData(shouldAutoSelect, false);
+    }
+  }, [screen, backendReady, loadData]);
 
   // Lắng nghe kéo-thả thư mục / tệp ảnh từ Finder qua Tauri v2 Webview
   useEffect(() => {
@@ -566,7 +693,12 @@ export default function App() {
   useEffect(() => {
     const handleWindowFocus = () => {
       if (screen === "results" && backendReady) {
-        loadData(false);
+        const now = Date.now();
+        if (now - lastFocusRefreshRef.current >= 10_000) {
+          lastFocusRefreshRef.current = now;
+          void loadData(false, false);
+          setResultsRefreshVersion((v) => v + 1);
+        }
       }
     };
     window.addEventListener("focus", handleWindowFocus);
@@ -681,23 +813,46 @@ export default function App() {
     });
     setScreen("scanning");
 
+    const finishScanCancelled = async () => {
+      groupsLoadedRef.current = false;
+      autoSelectPendingRef.current = true;
+      const counts = await loadSummaryOnly(false);
+      setResultsRefreshVersion((v) => v + 1);
+      setOverviewRefreshKey(0);
+      showCancelledToast();
+      const hasAny =
+        counts.libraryCount > 0 ||
+        counts.dupGroupCount > 0 ||
+        counts.simGroupCount > 0 ||
+        counts.disconnectedCount > 0;
+      if (hasAny) {
+        setSidebarFilter(
+          counts.dupGroupCount > 0 ? "duplicates" : "similars"
+        );
+        setScreen("overview");
+      } else {
+        setScreen("home");
+      }
+    };
+
     try {
       if (clearOldDataBeforeScan) {
         setScanStep("resetting");
         await resetDatabaseApi();
+        groupsLoadedRef.current = false;
+        autoSelectPendingRef.current = true;
+        setDupGroups([]);
+        setClusters([]);
+        setTotalDupGroups(0);
+        setTotalDupBytes(undefined);
+        setTotalDupPhotos(undefined);
+        setTotalSimGroups(0);
+        setTotalSimBytes(undefined);
+        setTotalSimPhotos(undefined);
+        setSelectedPhotoIds(new Set());
+        setExpandedGroups({});
         if (cancelRef.current) {
-          const counts = await loadData(true);
-          showCancelledToast();
-          const hasAny =
-            counts.dupCount > 0 ||
-            counts.simCount > 0 ||
-            counts.disconnectedCount > 0;
-          if (hasAny) {
-            setSidebarFilter(counts.dupCount > 0 ? "duplicates" : "similars");
-            setScreen("results");
-          } else {
-            setScreen("home");
-          }
+          await finishScanCancelled();
           return;
         }
       }
@@ -705,18 +860,7 @@ export default function App() {
       setScanStep("scanning_dups");
       const scanRes = await scanDirectoryApi(folderPath);
       if (scanRes?.cancelled || cancelRef.current) {
-        const counts = await loadData(true);
-        showCancelledToast();
-        const hasAny =
-          counts.dupCount > 0 ||
-          counts.simCount > 0 ||
-          counts.disconnectedCount > 0;
-        if (hasAny) {
-          setSidebarFilter(counts.dupCount > 0 ? "duplicates" : "similars");
-          setScreen("results");
-        } else {
-          setScreen("home");
-        }
+        await finishScanCancelled();
         return;
       }
 
@@ -724,25 +868,18 @@ export default function App() {
         setScanStep("clustering_ai");
         const clusterRes = await clusterPhotosApi(0.85);
         if (clusterRes?.cancelled || cancelRef.current) {
-          const counts = await loadData(true);
-          showCancelledToast();
-          const hasAny =
-            counts.dupCount > 0 ||
-            counts.simCount > 0 ||
-            counts.disconnectedCount > 0;
-          if (hasAny) {
-            setSidebarFilter(counts.dupCount > 0 ? "duplicates" : "similars");
-            setScreen("results");
-          } else {
-            setScreen("home");
-          }
+          await finishScanCancelled();
           return;
         }
       }
 
-      await loadData(true);
+      groupsLoadedRef.current = false;
+      autoSelectPendingRef.current = true;
+      await loadSummaryOnly(false);
       setSidebarFilter("duplicates");
-      setScreen("results");
+      setResultsRefreshVersion((v) => v + 1);
+      setOverviewRefreshKey(0);
+      setScreen("overview");
     } catch (err) {
       showErrorToast("errScan", err);
       setScreen("home");
@@ -771,7 +908,11 @@ export default function App() {
     setScanStep("clustering_ai");
     try {
       const res = await clusterPhotosApi(0.85);
-      await loadData(false);
+      const shouldAutoSelect =
+        !groupsLoadedRef.current && autoSelectPendingRef.current;
+      await loadData(shouldAutoSelect, false);
+      setResultsRefreshVersion((v) => v + 1);
+      setOverviewRefreshKey((k) => k + 1);
       if (res?.cancelled || cancelRef.current) {
         showCancelledToast();
       } else {
@@ -806,6 +947,8 @@ export default function App() {
     try {
       const res = await scoreClusterAestheticsApi();
       await loadData(false);
+      setResultsRefreshVersion((v) => v + 1);
+      setOverviewRefreshKey((k) => k + 1);
       setSidebarFilter("similars");
       if (res?.cancelled || cancelRef.current) {
         showCancelledToast();
@@ -828,7 +971,8 @@ export default function App() {
     }
   };
 
-  const handleSmartCleanup = () => {
+  const handleSmartCleanup = useCallback(async () => {
+    if (isCleaning) return;
     const idsToDelete = Array.from(selectedPhotoIds);
     if (idsToDelete.length === 0) {
       toastSeqRef.current += 1;
@@ -840,56 +984,27 @@ export default function App() {
       return;
     }
 
-    const photoMap = new Map<number, number>();
-    unifiedDupGroups.forEach((g) =>
-      g.photos.forEach((p) => photoMap.set(p.id, p.file_size))
-    );
-    unifiedSimGroups.forEach((g) =>
-      g.photos.forEach((p) => photoMap.set(p.id, p.file_size))
-    );
-    let selectedBytes = 0;
-    idsToDelete.forEach((id) => {
-      selectedBytes += photoMap.get(id) || 0;
-    });
-
-    setCleanupConfirm({ ids: idsToDelete, selectedBytes });
-  };
-
-  const handleConfirmSmartCleanup = useCallback(async () => {
-    if (!cleanupConfirm || isCleaning) return;
-    const { ids, selectedBytes } = cleanupConfirm;
-
     setIsCleaning(true);
     try {
-      const res = await deleteMultiplePhotosApi(ids);
-      const deletedCount = res?.deleted_count ?? ids.length;
-      const freedBytes = res?.freed_bytes ?? selectedBytes;
-
-      setCleanupConfirm(null);
+      const res = await addToBinApi(idsToDelete);
       setSelectedPhotoIds(new Set());
       await loadData(false);
+      setOverviewRefreshKey((k) => k + 1);
 
       toastSeqRef.current += 1;
       setToast({
         id: toastSeqRef.current,
         tone: "success",
-        kind: "trashed",
-        count: deletedCount,
-        bytes: freedBytes,
+        kind: "binned",
+        count: res.count,
+        bytes: res.bytes,
       });
     } catch (err) {
-      setCleanupConfirm(null);
       showErrorToast("errCleanup", err);
     } finally {
       setIsCleaning(false);
     }
-  }, [cleanupConfirm, isCleaning, loadData, showErrorToast]);
-
-  const handleCancelSmartCleanup = useCallback(() => {
-    if (!isCleaning) {
-      setCleanupConfirm(null);
-    }
-  }, [isCleaning]);
+  }, [isCleaning, selectedPhotoIds, loadData, showErrorToast]);
 
   return (
     <>
@@ -921,7 +1036,7 @@ export default function App() {
           </header>
 
           <main className="flex-1 flex items-center justify-center px-6 py-4">
-            <div className="bg-[#1E1E20] border border-white/[0.08] rounded-2xl p-7 max-w-md w-full text-center shadow-xl flex flex-col items-center">
+            <div className="lg-card lg-rise-in rounded-[24px] p-7 max-w-md w-full text-center flex flex-col items-center">
               <div className="relative w-14 h-14 rounded-2xl bg-[#252528] border border-white/[0.08] flex items-center justify-center mb-4">
                 {!bootTimedOut ? (
                   <>
@@ -962,7 +1077,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={handleRetryBackendConnect}
-                  className="mt-5 bg-[#007AFF] hover:bg-[#0071EB] px-6 py-2 rounded-[8px] font-medium text-[13px] text-white transition-colors cursor-pointer"
+                  className="mt-5 lg-btn-tint px-6 py-2 rounded-full font-medium text-[13px] text-white transition-colors cursor-pointer"
                 >
                   {t.app.btnRetryConnect}
                 </button>
@@ -985,11 +1100,12 @@ export default function App() {
           clearOldDataBeforeScan={clearOldDataBeforeScan}
           setClearOldDataBeforeScan={setClearOldDataBeforeScan}
           hasExistingResults={
+            libraryCount > 0 ||
             unifiedDupGroups.length > 0 ||
             unifiedSimGroups.length > 0 ||
             disconnectedVolumes.length > 0
           }
-          totalAllBytes={totalAllBytes}
+          totalAllBytes={libraryBytes || totalAllBytes}
           appVersion={appVersion}
           updateInfo={updateInfo}
           isCheckingUpdate={isCheckingUpdate}
@@ -998,7 +1114,7 @@ export default function App() {
           onOpenTutorial={handleOpenTutorial}
           onPickFolder={handlePickFolder}
           onStartScan={handleStartScan}
-          onOpenResults={() => setScreen("results")}
+          onOpenResults={() => setScreen("overview")}
         />
       ) : screen === "scanning" ? (
         <ScanningPage
@@ -1007,6 +1123,28 @@ export default function App() {
           progress={progress}
           isCancelling={isCancelling || Boolean(progress.cancel_requested)}
           onCancelScan={handleCancelScan}
+        />
+      ) : screen === "overview" ? (
+        <OverviewPage
+          refreshKey={overviewRefreshKey}
+          initialSummary={librarySummary}
+          appVersion={appVersion}
+          updateInfo={updateInfo}
+          isCheckingUpdate={isCheckingUpdate}
+          isModalOpen={isUpdateModalOpen || isTutorialOpen}
+          onOpenUpdateModal={() => setIsUpdateModalOpen(true)}
+          onManualCheckUpdate={handleManualCheckUpdate}
+          onOpenTutorial={handleOpenTutorial}
+          onScanOther={() => setScreen("home")}
+          onOpenResults={(tab) => {
+            setSidebarFilter(tab);
+            setResultsRefreshVersion((v) => v + 1);
+            setScreen("results");
+          }}
+          onRunAiCluster={handleRunAiClusterFromResults}
+          onSummaryLoaded={(count) => setBinCount(count)}
+          onSummaryUpdate={applySummary}
+          onErrorToast={(err) => showErrorToast("errScan", err)}
         />
       ) : (
         <ResultsPage
@@ -1032,9 +1170,7 @@ export default function App() {
           sidebarFilter={sidebarFilter}
           setSidebarFilter={setSidebarFilter}
           isCleaning={isCleaning}
-          isModalOpen={
-            cleanupConfirm !== null || isUpdateModalOpen || isTutorialOpen
-          }
+          isModalOpen={isUpdateModalOpen || isTutorialOpen}
           appVersion={appVersion}
           updateInfo={updateInfo}
           isCheckingUpdate={isCheckingUpdate}
@@ -1042,33 +1178,59 @@ export default function App() {
           onManualCheckUpdate={handleManualCheckUpdate}
           onOpenTutorial={handleOpenTutorial}
           onBackHome={() => setScreen("home")}
-          onRefresh={() => loadData(false)}
+          onOpenOverview={() => {
+            setOverviewRefreshKey((k) => k + 1);
+            setScreen("overview");
+          }}
+          binCount={binCount}
+          categoryStats={categoryStats}
+          refreshVersion={resultsRefreshVersion}
+          onFlatBinned={(count, bytes) => {
+            void loadData(false);
+            setOverviewRefreshKey((k) => k + 1);
+            toastSeqRef.current += 1;
+            setToast({
+              id: toastSeqRef.current,
+              tone: "success",
+              kind: "binned",
+              count,
+              bytes,
+            });
+          }}
+          onBinRestored={(count) => {
+            void loadData(false);
+            setOverviewRefreshKey((k) => k + 1);
+            toastSeqRef.current += 1;
+            setToast({
+              id: toastSeqRef.current,
+              tone: "success",
+              kind: "restored",
+              count,
+            });
+          }}
+          onBinEmptied={(count, bytes) => {
+            void loadData(false);
+            setOverviewRefreshKey((k) => k + 1);
+            toastSeqRef.current += 1;
+            setToast({
+              id: toastSeqRef.current,
+              tone: "success",
+              kind: "bin_emptied",
+              count,
+              bytes,
+            });
+          }}
+          onBinCountChange={(count) => setBinCount(count)}
+          onErrorToast={(err) => showErrorToast("errCleanup", err)}
+          onRefresh={() => {
+            void loadData(false, true);
+            setResultsRefreshVersion((v) => v + 1);
+          }}
           onRunAiCluster={handleRunAiClusterFromResults}
           onRunAestheticScore={handleRunAestheticScore}
           onSmartCleanup={handleSmartCleanup}
         />
       )}
-
-      <GlassModal
-        open={cleanupConfirm !== null}
-        tone="rose"
-        title={t.app.confirmCleanupTitle}
-        description={
-          cleanupConfirm
-            ? t.app.confirmCleanup(
-                cleanupConfirm.ids.length,
-                formatBytes(cleanupConfirm.selectedBytes)
-              )
-            : ""
-        }
-        cancelLabel={t.app.btnCancel}
-        confirmLabel={
-          isCleaning ? t.results.btnCleaning : t.app.btnConfirmMoveTrash
-        }
-        isLoading={isCleaning}
-        onCancel={handleCancelSmartCleanup}
-        onConfirm={handleConfirmSmartCleanup}
-      />
 
       <UpdateModal
         open={isUpdateModalOpen && updateInfo !== null}

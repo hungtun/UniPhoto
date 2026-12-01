@@ -1,0 +1,477 @@
+/* =====================================================================
+   UniPhoto — Liquid Glass material system
+   ---------------------------------------------------------------------
+   Performance rules (keep these when editing):
+   - backdrop-filter ONLY on floating layers that actually sit over
+     content (.lg-surface: modals, popovers, toasts). Controls and panes
+     fake depth with gradients + rim light, which costs nothing to scroll.
+   - Interaction only animates transform / opacity (compositor) and a few
+     custom properties on the element under the pointer. The pointer
+     engine (utils/liquidGlass.ts) writes CSS variables directly to the DOM,
+     so React never re-renders for hover/press effects.
+   ===================================================================== */
+
+/* Rim light angle can be transitioned smoothly when registered. */
+@property --lg-angle {
+  syntax: "<angle>";
+  inherits: true;
+  initial-value: 160deg;
+}
+
+:root {
+  /* Damped-spring curves (precomputed, see liquidGlass.ts header). */
+  --lg-spring-bounce: linear(
+    0, 0.046, 0.1603, 0.3135, 0.4814, 0.6453, 0.7925, 0.9151, 1.0098, 1.0764,
+    1.1174, 1.1365, 1.1385, 1.1281, 1.1097, 1.0873, 1.0638, 1.0416, 1.0222,
+    1.0065, 0.9948, 0.9869, 0.9823, 0.9806, 0.981, 0.983, 0.9858, 0.989, 0.9923,
+    0.9952, 0.9978, 0.9998, 1.0012, 1.0021, 1.0026, 1.0027, 1.0026, 1.0022,
+    1.0018, 1.0014, 1
+  );
+  --lg-spring-smooth: linear(
+    0, 0.0503, 0.164, 0.3029, 0.4434, 0.572, 0.6825, 0.7729, 0.8438, 0.8976,
+    0.9368, 0.9644, 0.9831, 0.995, 1.0022, 1.0059, 1.0075, 1.0077, 1.0071,
+    1.0062, 1.0051, 1.004, 1.003, 1.0022, 1.0016, 1.0011, 1.0007, 1.0004, 1
+  );
+
+  --lg-tint: #0a84ff;
+}
+
+@supports not (transition-timing-function: linear(0, 1)) {
+  :root {
+    --lg-spring-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+    --lg-spring-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
+@layer components {
+  /* ---------- Shared: refractive rim (::before) + specular (::after) --- */
+  .lg-btn,
+  .lg-btn-tint,
+  .lg-card,
+  .lg-surface,
+  .lg-pane,
+  .lg-thumb,
+  .lg-field {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .lg-btn::before,
+  .lg-btn-tint::before,
+  .lg-card::before,
+  .lg-surface::before,
+  .lg-pane::before,
+  .lg-thumb::before,
+  .lg-field::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    pointer-events: none;
+    /* Light enters from --lg-angle: bright edge on that side, a faint
+       caustic on the opposite edge, almost nothing on the sides. */
+    background: linear-gradient(
+      var(--lg-angle),
+      rgb(255 255 255 / var(--lg-rim-hi, 0.36)) 0%,
+      rgb(255 255 255 / 0.07) 26%,
+      rgb(255 255 255 / 0.015) 52%,
+      rgb(255 255 255 / 0.09) 80%,
+      rgb(255 255 255 / var(--lg-rim-lo, 0.2)) 100%
+    );
+    -webkit-mask: linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    transition: --lg-angle 0.45s ease;
+  }
+
+  .lg-btn::after,
+  .lg-btn-tint::after,
+  .lg-card::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: radial-gradient(
+      var(--lg-glow-r, 70px) circle at var(--lg-x, 50%) var(--lg-y, 0%),
+      rgb(255 255 255 / var(--lg-glow, 0.13)),
+      rgb(255 255 255 / 0) 72%
+    );
+    opacity: 0;
+    transition: opacity 0.35s ease;
+  }
+
+  @media (hover: hover) {
+    .lg-btn:hover:not(:disabled)::after,
+    .lg-btn-tint:hover:not(:disabled)::after,
+    .lg-card:hover::after {
+      opacity: 1;
+    }
+    .lg-btn:hover:not(:disabled),
+    .lg-btn-tint:hover:not(:disabled) {
+      --lg-rim-hi: 0.5;
+    }
+  }
+
+  .lg-btn[data-lg-pressed],
+  .lg-btn-tint[data-lg-pressed],
+  .lg-card[data-lg-pressed] {
+    --lg-glow: 0.26;
+    --lg-glow-r: 110px;
+    --lg-rim-hi: 0.62;
+  }
+  .lg-btn[data-lg-pressed]::after,
+  .lg-btn-tint[data-lg-pressed]::after,
+  .lg-card[data-lg-pressed]::after {
+    opacity: 1;
+    transition-duration: 0.08s;
+  }
+
+  /* ---------- Neutral glass control ---------------------------------- */
+  .lg-btn {
+    background: linear-gradient(
+        180deg,
+        rgb(255 255 255 / 0.115) 0%,
+        rgb(255 255 255 / 0.055) 55%,
+        rgb(255 255 255 / 0.075) 100%
+      ),
+      rgb(40 40 44 / 0.55);
+    box-shadow: inset 0 0.5px 0 rgb(255 255 255 / 0.12),
+      inset 0 -1px 1.5px rgb(0 0 0 / 0.22), 0 1px 1.5px rgb(0 0 0 / 0.28),
+      0 3px 10px -4px rgb(0 0 0 / 0.45);
+  }
+
+  @media (hover: hover) {
+    .lg-btn:hover:not(:disabled) {
+      background: linear-gradient(
+          180deg,
+          rgb(255 255 255 / 0.16) 0%,
+          rgb(255 255 255 / 0.08) 55%,
+          rgb(255 255 255 / 0.1) 100%
+        ),
+        rgb(44 44 48 / 0.6);
+    }
+  }
+
+  .lg-btn:disabled {
+    --lg-rim-hi: 0.14;
+    --lg-rim-lo: 0.06;
+    box-shadow: none;
+  }
+
+  /* ---------- Tinted glass (primary / destructive / AI) --------------- */
+  .lg-btn-tint {
+    color: #fff;
+    background: linear-gradient(
+        180deg,
+        rgb(255 255 255 / 0.26) 0%,
+        rgb(255 255 255 / 0.04) 48%,
+        rgb(255 255 255 / 0) 52%,
+        rgb(255 255 255 / 0.1) 100%
+      ),
+      color-mix(in srgb, var(--lg-tint) 86%, transparent);
+    box-shadow: inset 0 0.5px 0 rgb(255 255 255 / 0.35),
+      inset 0 -1px 2px rgb(0 0 0 / 0.18),
+      0 1px 2px rgb(0 0 0 / 0.3),
+      0 6px 18px -6px color-mix(in srgb, var(--lg-tint) 70%, transparent);
+    --lg-rim-hi: 0.55;
+    --lg-rim-lo: 0.3;
+    --lg-glow: 0.22;
+  }
+
+  @media (hover: hover) {
+    .lg-btn-tint:hover:not(:disabled) {
+      box-shadow: inset 0 0.5px 0 rgb(255 255 255 / 0.4),
+        inset 0 -1px 2px rgb(0 0 0 / 0.18), 0 1px 2px rgb(0 0 0 / 0.3),
+        0 8px 24px -6px color-mix(in srgb, var(--lg-tint) 85%, transparent);
+    }
+  }
+
+  .lg-btn-tint:disabled {
+    color: #636366;
+    background: rgb(255 255 255 / 0.05);
+    box-shadow: none;
+    --lg-rim-hi: 0.12;
+    --lg-rim-lo: 0.05;
+  }
+
+  .lg-red {
+    --lg-tint: #ff453a;
+  }
+  .lg-indigo {
+    --lg-tint: #5e5ce6;
+  }
+  .lg-green {
+    --lg-tint: #30d158;
+  }
+
+  /* ---------- Glass controls floating over photos / video ----------
+     The only controls with a real backdrop blur: they sit over imagery,
+     where refraction is what sells the material. Few on screen at once. */
+  .lg-btn.lg-over,
+  .lg-btn-tint.lg-over {
+    -webkit-backdrop-filter: blur(16px) saturate(180%);
+    backdrop-filter: blur(16px) saturate(180%);
+  }
+  .lg-btn.lg-over {
+    color: #fff;
+    background: linear-gradient(
+        180deg,
+        rgb(255 255 255 / 0.2) 0%,
+        rgb(255 255 255 / 0.05) 55%,
+        rgb(255 255 255 / 0.1) 100%
+      ),
+      rgb(18 18 20 / 0.42);
+    box-shadow: inset 0 0.5px 0 rgb(255 255 255 / 0.25),
+      0 2px 10px -2px rgb(0 0 0 / 0.45);
+    --lg-rim-hi: 0.6;
+    --lg-rim-lo: 0.3;
+  }
+  @media (hover: hover) {
+    .lg-btn.lg-over:hover {
+      background: linear-gradient(
+          180deg,
+          rgb(255 255 255 / 0.26) 0%,
+          rgb(255 255 255 / 0.08) 55%,
+          rgb(255 255 255 / 0.12) 100%
+        ),
+        rgb(18 18 20 / 0.36);
+    }
+  }
+  .lg-btn-tint.lg-over {
+    background: linear-gradient(
+        180deg,
+        rgb(255 255 255 / 0.28) 0%,
+        rgb(255 255 255 / 0.04) 50%,
+        rgb(255 255 255 / 0.1) 100%
+      ),
+      color-mix(in srgb, var(--lg-tint) 62%, transparent);
+  }
+
+  /* ---------- Static glass card (sits on flat app background) -------- */
+  .lg-card {
+    background: linear-gradient(
+        165deg,
+        rgb(255 255 255 / 0.075) 0%,
+        rgb(255 255 255 / 0.03) 45%,
+        rgb(255 255 255 / 0.045) 100%
+      ),
+      rgb(30 30 32 / 0.92);
+    box-shadow: inset 0 0.5px 0 rgb(255 255 255 / 0.08),
+      0 1px 2px rgb(0 0 0 / 0.25), 0 12px 32px -16px rgb(0 0 0 / 0.6);
+    --lg-rim-hi: 0.24;
+    --lg-rim-lo: 0.12;
+    --lg-glow: 0.06;
+    --lg-glow-r: 220px;
+  }
+
+  @media (hover: hover) {
+    .lg-card.lg-card-i:hover {
+      --lg-rim-hi: 0.38;
+    }
+  }
+
+  /* ---------- Floating glass layer (real backdrop blur) -------------- */
+  .lg-surface {
+    background: linear-gradient(
+      180deg,
+      rgb(66 66 72 / 0.58) 0%,
+      rgb(40 40 44 / 0.7) 100%
+    );
+    -webkit-backdrop-filter: blur(28px) saturate(190%);
+    backdrop-filter: blur(28px) saturate(190%);
+    box-shadow: inset 0 0.5px 0 rgb(255 255 255 / 0.14),
+      0 2px 6px rgb(0 0 0 / 0.25), 0 28px 70px -18px rgb(0 0 0 / 0.7);
+    --lg-rim-hi: 0.42;
+    --lg-rim-lo: 0.18;
+  }
+
+  /* ---------- Window-level pane (sidebar) — no backdrop-filter: the
+     native NSVisualEffectView behind the transparent webview already
+     provides the blur, a CSS blur here would only burn GPU. ---------- */
+  .lg-pane {
+    background: linear-gradient(
+      180deg,
+      rgb(56 56 62 / 0.5) 0%,
+      rgb(36 36 40 / 0.62) 100%
+    );
+    box-shadow: inset 0 0.5px 0 rgb(255 255 255 / 0.1),
+      0 1px 2px rgb(0 0 0 / 0.25), 0 18px 40px -20px rgb(0 0 0 / 0.65);
+    --lg-rim-hi: 0.3;
+    --lg-rim-lo: 0.12;
+  }
+
+  /* ---------- Toolbar / footer strips -------------------------------- */
+  .lg-bar {
+    background: linear-gradient(
+      180deg,
+      rgb(34 34 37 / 0.96) 0%,
+      rgb(28 28 30 / 0.96) 100%
+    );
+    box-shadow: inset 0 0.5px 0 rgb(255 255 255 / 0.06);
+  }
+
+  /* ---------- Inset glass field (search capsule) --------------------- */
+  .lg-field {
+    background: rgb(0 0 0 / 0.22);
+    box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.45),
+      inset 0 0 0 0.5px rgb(255 255 255 / 0.05);
+    --lg-angle: 340deg;
+    --lg-rim-hi: 0.16;
+    --lg-rim-lo: 0.05;
+    transition: box-shadow 0.25s ease;
+  }
+  .lg-field:focus-within {
+    box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.45),
+      0 0 0 3px rgb(10 132 255 / 0.28);
+    --lg-rim-hi: 0.5;
+  }
+
+  /* ---------- Segmented trough + sliding liquid thumb ---------------- */
+  .lg-seg {
+    position: relative;
+    isolation: isolate;
+    background: rgb(0 0 0 / 0.24);
+    box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.45),
+      inset 0 0 0 0.5px rgb(255 255 255 / 0.06);
+  }
+
+  .lg-thumb {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 0;
+    pointer-events: none;
+    width: var(--lg-w, 0px);
+    height: var(--lg-h, 0px);
+    border-radius: inherit;
+    background: linear-gradient(
+        180deg,
+        rgb(255 255 255 / 0.24) 0%,
+        rgb(255 255 255 / 0.1) 55%,
+        rgb(255 255 255 / 0.14) 100%
+      ),
+      rgb(72 72 76 / 0.6);
+    box-shadow: inset 0 0.5px 0 rgb(255 255 255 / 0.25),
+      0 1px 2px rgb(0 0 0 / 0.35), 0 4px 12px -4px rgb(0 0 0 / 0.5);
+    --lg-rim-hi: 0.55;
+    --lg-rim-lo: 0.25;
+    will-change: transform;
+  }
+
+  .lg-thumb-tint {
+    background: linear-gradient(
+        180deg,
+        rgb(255 255 255 / 0.24) 0%,
+        rgb(255 255 255 / 0.03) 50%,
+        rgb(255 255 255 / 0.08) 100%
+      ),
+      color-mix(in srgb, var(--lg-tint) 84%, transparent);
+    box-shadow: inset 0 0.5px 0 rgb(255 255 255 / 0.35),
+      0 1px 2px rgb(0 0 0 / 0.3),
+      0 6px 18px -8px color-mix(in srgb, var(--lg-tint) 80%, transparent);
+  }
+
+  .lg-thumb[data-lg-hidden] {
+    opacity: 0;
+  }
+
+  /* ---------- Entrance animations ------------------------------------ */
+  .lg-pop-in {
+    animation: lg-pop-in 0.52s var(--lg-spring-bounce) backwards;
+  }
+  .lg-fade-in {
+    animation: lg-fade-in 0.22s ease-out backwards;
+  }
+  .lg-rise-in {
+    animation: lg-rise-in 0.6s var(--lg-spring-bounce) backwards;
+  }
+}
+
+/* Unlayered on purpose: must win over Tailwind's `transition-colors`
+   utility, otherwise the spring release would be cut off. */
+.lg-btn,
+.lg-btn-tint,
+.lg-card.lg-card-i {
+  transform: translate3d(var(--lg-tx, 0px), var(--lg-ty, 0px), 0)
+    scale(var(--lg-sx, 1), var(--lg-sy, 1));
+  transition: transform 0.62s var(--lg-spring-bounce),
+    background-color 0.2s ease, box-shadow 0.25s ease, color 0.15s ease,
+    opacity 0.2s ease, border-color 0.2s ease;
+}
+.lg-btn[data-lg-pressed],
+.lg-btn-tint[data-lg-pressed],
+.lg-card.lg-card-i[data-lg-pressed] {
+  transition: transform 0.14s cubic-bezier(0.2, 0.9, 0.3, 1.2),
+    background-color 0.2s ease, box-shadow 0.2s ease, color 0.15s ease;
+  will-change: transform;
+  z-index: 2;
+}
+
+.lg-thumb {
+  transform: translate3d(var(--lg-x0, 0px), var(--lg-y0, 0px), 0);
+  transition: transform 0.5s var(--lg-spring-smooth),
+    width 0.5s var(--lg-spring-smooth), height 0.5s var(--lg-spring-smooth),
+    opacity 0.2s ease;
+}
+.lg-thumb[data-lg-instant] {
+  transition: none;
+}
+
+@keyframes lg-pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes lg-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes lg-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---------- Accessibility ------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .lg-btn,
+  .lg-btn-tint,
+  .lg-card.lg-card-i,
+  .lg-thumb {
+    transition-duration: 0.01ms !important;
+  }
+  .lg-pop-in,
+  .lg-rise-in {
+    animation-name: lg-fade-in;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .lg-surface {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: #2a2a2d;
+  }
+  .lg-pane {
+    background: #252528;
+  }
+}
+
+/* Windows (WebView2 + Mica): pane sits on an opaque root, keep it solid. */
+html[data-platform="windows"] .lg-pane {
+  background: linear-gradient(180deg, #26262a 0%, #202024 100%);
+}

@@ -534,3 +534,153 @@ export function IconQuestionCircle({
     </svg>
   );
 }
+
+export function IconBlur({
+  className = "w-[16px] h-[16px]",
+  strokeWidth = 1.7,
+}: MacIconProps) {
+  return (
+    <svg
+      viewBox="0 0 20 20"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={strokeWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={className}
+    >
+      <circle cx="10" cy="10" r="2.8" />
+      <path d="M10 2.7a7.3 7.3 0 0 1 5.16 2.14" />
+      <path d="M17.3 10a7.3 7.3 0 0 1-2.14 5.16" />
+      <path d="M10 17.3a7.3 7.3 0 0 1-5.16-2.14" />
+      <path d="M2.7 10a7.3 7.3 0 0 1 2.14-5.16" />
+    </svg>
+  );
+}
+
+export function IconScreenshot({
+  className = "w-[16px] h-[16px]",
+  strokeWidth = 1.7,
+}: MacIconProps) {
+  return (
+    <svg
+      viewBox="0 0 20 20"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={strokeWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={className}
+    >
+      <path d="M3 6.5V4.6A1.6 1.6 0 0 1 4.6 3h1.9" />
+      <path d="M13.5 3h1.9A1.6 1.6 0 0 1 17 4.6v1.9" />
+      <path d="M17 13.5v1.9a1.6 1.6 0 0 1-1.6 1.6h-1.9" />
+      <path d="M6.5 17H4.6A1.6 1.6 0 0 1 3 15.4v-1.9" />
+      <rect x="6" y="6.4" width="8" height="7.2" rx="1.4" />
+      <line x1="6" y1="8.8" x2="14" y2="8.8" />
+    </svg>
+  );
+}
+
+export function IconVideo({
+  className = "w-[16px] h-[16px]",
+  strokeWidth = 1.7,
+}: MacIconProps) {
+  return (
+    <svg
+      viewBox="0 0 20 20"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={strokeWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={className}
+    >
+      <rect x="2.5" y="4.2" width="15" height="11.6" rx="2.3" />
+      <polygon points="8.4 7.4 13.2 10 8.4 12.6" />
+    </svg>
+  );
+}
+
+export function IconBinTray({
+  className = "w-[16px] h-[16px]",
+  strokeWidth = 1.7,
+}: MacIconProps) {
+  return (
+    <svg
+      viewBox="0 0 20 20"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={strokeWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={className}
+    >
+      <path d="M3 11.4 4.5 4.6A1.6 1.6 0 0 1 6.06 3.3h7.88a1.6 1.6 0 0 1 1.56 1.3L17 11.4v3.3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3.3Z" />
+      <path d="M3.1 11.4h4.1l1.1 2h3.4l1.1-2h4.1" />
+    </svg>
+  );
+}
+
+export function IconOverview({
+  className = "w-[16px] h-[16px]",
+  strokeWidth = 1.7,
+}: MacIconProps) {
+  return (
+    <svg
+      viewBox="0 0 20 20"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={strokeWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={className}
+    >
+      <rect x="2.8" y="2.8" width="6.2" height="8" rx="1.6" />
+      <rect x="2.8" y="12.8" width="6.2" height="4.4" rx="1.4" />
+      <rect x="11" y="2.8" width="6.2" height="4.4" rx="1.4" />
+      <rect x="11" y="9.2" width="6.2" height="8" rx="1.6" />
+    </svg>
+  );
+}
+
+export function IconRestore({
+  className = "w-[15px] h-[15px]",
+  strokeWidth = 1.7,
+}: MacIconProps) {
+  return (
+    <svg
+      viewBox="0 0 20 20"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={strokeWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={className}
+    >
+      <path d="M3.8 6.8A6.5 6.5 0 1 1 3.5 11" />
+      <polyline points="3.5 3.4 3.5 7 7.1 7" />
+    </svg>
+  );
+}
+
+export function IconPlayFill({
+  className = "w-[14px] h-[14px]",
+}: MacIconProps) {
+  return (
+    <svg
+      viewBox="0 0 20 20"
+      fill="currentColor"
+      aria-hidden="true"
+      className={className}
+    >
+      <path d="M6.6 4.75a.9.9 0 0 1 1.38-.76l8.2 5.25a.9.9 0 0 1 0 1.52l-8.2 5.25a.9.9 0 0 1-1.38-.76V4.75Z" />
+    </svg>
+  );
+}

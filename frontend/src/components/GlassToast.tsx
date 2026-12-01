@@ -41,7 +41,7 @@ export default function GlassToast({
     <div
       role="status"
       aria-live="polite"
-      className="fixed bottom-5 right-5 z-50 max-w-md bg-[#262629]/95 backdrop-blur-xl border border-white/[0.12] rounded-xl px-3.5 py-2.5 flex items-center gap-2.5 shadow-xl select-none"
+      className="lg-surface lg-rise-in fixed bottom-5 right-5 z-50 max-w-md rounded-[18px] px-3.5 py-2.5 flex items-center gap-2.5 select-none"
     >
       <span className={`shrink-0 flex items-center justify-center ${iconToneCls}`}>
         {tone === "success" ? (

@@ -1,3 +1,4 @@
+from datetime import datetime
 from sqlalchemy import Column, Integer, String, Float, Boolean, DateTime, ForeignKey
 from sqlalchemy.orm import relationship
 
@@ -14,6 +15,11 @@ class Photo(Base):
     height = Column(Integer, nullable=True)
     timestamp = Column(DateTime, nullable=True, index=True)
     phash = Column(String(64), index=True, nullable=True)
+    media_type = Column(String(16), nullable=False, default="image", server_default="image", index=True)
+    is_screenshot = Column(Boolean, nullable=True)
+    blur_score = Column(Float, nullable=True)
+    duration_seconds = Column(Float, nullable=True)
+    in_bin = Column(Boolean, nullable=False, default=False, server_default="0", index=True)
     quality_score = Column(Float, nullable=True)
     sharpness_score = Column(Float, nullable=True)
     exposure_score = Column(Float, nullable=True)
@@ -45,3 +51,12 @@ class Cluster(Base):
     # Quan hệ danh sách các ảnh trong cluster
     photos = relationship("Photo", foreign_keys="Photo.cluster_id", back_populates="cluster")
     best_photo = relationship("Photo", foreign_keys=[best_photo_id])
+
+
+class CleanupHistory(Base):
+    __tablename__ = "cleanup_history"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow, index=True)
+    photo_count = Column(Integer, nullable=False, default=0)
+    freed_bytes = Column(Integer, nullable=False, default=0)

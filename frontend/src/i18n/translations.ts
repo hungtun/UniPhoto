@@ -71,6 +71,15 @@ function createViTranslations(isWindows: boolean) {
         "Đã dừng tác vụ theo yêu cầu • Đã lưu các kết quả vừa xử lý",
       toastDismiss: "Đóng thông báo",
       errCleanup: "Lỗi khi chuyển ảnh vào Thùng rác",
+      toastBinnedSuccess: (count: number, size: string) =>
+        `Đã chuyển ${count} mục vào Thùng chờ • ${size}`,
+      toastRestoredSuccess: (count: number) =>
+        `Đã khôi phục ${count} mục khỏi Thùng chờ`,
+      toastBinEmptiedSuccess: (count: number, size: string) =>
+        isWindows
+          ? `Đã chuyển ${count} mục vào Recycle Bin • Giải phóng ${size}`
+          : `Đã chuyển ${count} mục vào Thùng rác • Giải phóng ${size}`,
+      errBinEmpty: "Lỗi khi dọn sạch Thùng chờ",
     },
     api: {
       errProgress: "Không thể đọc tiến độ",
@@ -84,6 +93,12 @@ function createViTranslations(isWindows: boolean) {
       errDeletePhoto: "Lỗi khi chuyển ảnh vào Thùng rác",
       errDeleteMultiple: "Lỗi khi chuyển các ảnh đã chọn vào Thùng rác",
       errResetDb: "Không thể làm sạch Database",
+      errSummary: "Không thể tải tổng quan thư viện",
+      errCategory: "Không thể tải danh sách mục này",
+      errBinLoad: "Không thể tải Thùng chờ",
+      errBinAdd: "Không thể chuyển các mục đã chọn vào Thùng chờ",
+      errBinRestore: "Không thể khôi phục các mục khỏi Thùng chờ",
+      errBinEmpty: "Không thể dọn sạch Thùng chờ",
     },
     home: {
       viewPreviousResults: (size: string) => `Xem kết quả cũ (${size})`,
@@ -124,6 +139,11 @@ function createViTranslations(isWindows: boolean) {
     results: {
       btnChangeFolder: "Đổi thư mục ảnh",
       btnRefresh: "Làm mới",
+      navOverview: "Tổng quan",
+      navBlurry: "Ảnh mờ",
+      navScreenshots: "Ảnh chụp màn hình",
+      navLarge: "Video & file nặng",
+      navBin: "Thùng chờ",
       secStorage: "Lưu trữ",
       secDuplicates: "Ảnh trùng nhau",
       navAllDuplicates: "Ảnh trùng lặp",
@@ -134,6 +154,8 @@ function createViTranslations(isWindows: boolean) {
       selectedCount: (count: number) => `${count} ảnh`,
       masterSubtitle: (groups: number, size: string) =>
         `${groups} nhóm • ${size}`,
+      masterItemsSubtitle: (count: number, size: string) =>
+        `${count} mục • ${size}`,
       groupPhotosCount: (count: number) => `${count} ảnh`,
       groupSelectedCount: (checked: number, total: number) =>
         `Đã chọn ${checked}/${total}`,
@@ -144,7 +166,10 @@ function createViTranslations(isWindows: boolean) {
       btnDeselectAll: "Bỏ chọn tất cả",
       sortBySize: "Sắp xếp theo dung lượng",
       sortByCount: "Sắp xếp theo số lượng ảnh",
+      sortByNewest: "Sắp xếp: Mới nhất",
+      sortByOldest: "Sắp xếp: Cũ nhất",
       emptyGroups: "Không có nhóm ảnh nào trong danh mục này.",
+      emptyFlatItems: "Không có mục nào trong danh mục này.",
       loadingMoreGroups: "Đang tải thêm nhóm ảnh...",
       btnLoadMoreGroups: (loaded: number, total: number) =>
         `Tải thêm (${loaded}/${total})`,
@@ -158,6 +183,11 @@ function createViTranslations(isWindows: boolean) {
       btnHideSidebar: "Ẩn thanh bên",
       viewSingle: "Xem lớn",
       viewGrid: "So sánh",
+      viewGridFlat: "Lưới",
+      btnPlayVideo: "Mở video",
+      videoUnsupportedInline:
+        "Định dạng video chưa hỗ trợ phát trực tiếp trong ứng dụng",
+      videoOpenExternal: "Mở bằng trình phát mặc định",
       btnOpenPreview: "Preview",
       btnOpenFinder: isWindows ? "Explorer" : "Finder",
       btnOpenGroup: "Mở nhóm",
@@ -197,6 +227,8 @@ function createViTranslations(isWindows: boolean) {
       statSelectedLine2: "vào Thùng rác",
       statTotalLine1: "ảnh trong",
       statTotalLine2: "nhóm này",
+      statTotalItemsLine1: "mục trong",
+      statTotalItemsLine2: "danh mục này",
       scoreLabel: "Chất lượng",
       techScoreShortLabel: "Kỹ thuật",
       aestheticScoreLabel: "Điểm thẩm mỹ",
@@ -229,6 +261,9 @@ function createViTranslations(isWindows: boolean) {
       } satisfies Record<CanonicalAestheticTag, string>,
       statusSelectedToDelete: "Đã chọn chuyển vào Thùng rác",
       statusKeepingClickToDelete: "Đang giữ lại (Nhấn để chọn dọn)",
+      statusSelectedForBin: "Đã chọn chuyển vào Thùng chờ",
+      statusSelectedToRestore: "Đã chọn khôi phục",
+      statusInBinClickToSelect: "Trong Thùng chờ (Nhấn để chọn)",
       filmstripSuggestedKeep: "• Đề xuất giữ",
       cardSuggestedKeep: "Đề xuất giữ lại",
       cardPhotoIndex: (idx: number) => `Ảnh #${idx}`,
@@ -242,6 +277,117 @@ function createViTranslations(isWindows: boolean) {
       btnFreeUpTooltip: isWindows
         ? "Chuyển an toàn các ảnh đã chọn vào Thùng rác (có thể khôi phục bất cứ lúc nào)"
         : "Chuyển an toàn các ảnh đã chọn vào Thùng rác macOS (có thể khôi phục bất cứ lúc nào)",
+      btnMoveToBin: (size: string) => `Chuyển vào Thùng chờ (${size})`,
+      btnMoveToBinTooltip:
+        "Chuyển tạm các ảnh đã chọn vào Thùng chờ trong ứng dụng để xem lại trước khi chuyển vào Thùng rác",
+    },
+    overview: {
+      title: "Tổng quan thư viện",
+      btnScanOther: "Quét thư mục khác",
+      btnRefresh: "Làm mới",
+      btnBin: "Thùng chờ",
+      heroReclaimable: "Có thể dọn",
+      heroLibrary: "Thư viện",
+      heroTotalFreed: "Đã dọn tổng cộng",
+      btnFindSimilar: "Tìm ảnh tương tự",
+      unitGroups: "nhóm",
+      unitItems: "mục",
+      countGroups: (count: number) => `${count} nhóm`,
+      countItems: (count: number) => `${count} mục`,
+      catDuplicatesTitle: "Ảnh trùng",
+      catDuplicatesDesc: "Bản sao giống hệt 100%, giữ lại bản lớn nhất",
+      catSimilarsTitle: "Ảnh tương tự",
+      catSimilarsDesc: "Loạt chụp liên tiếp hoặc góc chụp gần giống nhau",
+      catBlurryTitle: "Ảnh mờ",
+      catBlurryDesc: "Ảnh rung tay hoặc mất nét được phát hiện tự động",
+      catScreenshotsTitle: "Ảnh chụp màn hình",
+      catScreenshotsDesc: "Ảnh chụp màn hình thiết bị và cửa sổ ứng dụng",
+      catLargeTitle: "Video & file nặng",
+      catLargeDesc: "Video và ảnh dung lượng lớn chiếm nhiều ổ đĩa",
+      catBinTitle: "Thùng chờ",
+      catBinDesc: "Các mục đang chờ xác nhận trước khi xóa",
+      historyTitle: "Lịch sử dọn dẹp",
+      historyEmpty: "Chưa có lịch sử dọn dẹp.",
+      historyEntry: (count: number, size: string) =>
+        `Đã dọn ${count} mục • ${size}`,
+      disconnectedVolumesNotice: (volumes: string) =>
+        `Ổ đĩa ngoài đang ngắt kết nối (${volumes}) — Đã tạm ẩn và bảo toàn dữ liệu quét cho đến khi cắm lại.`,
+      emptyCategoryHint: "Không có mục nào",
+      btnOpen: "Mở",
+    },
+    category: {
+      backOverview: "Tổng quan",
+      titleBlurry: "Ảnh mờ",
+      titleScreenshots: "Ảnh chụp màn hình",
+      titleLarge: "Video & file nặng",
+      titleAll: "Tất cả",
+      sortSize: "Dung lượng",
+      sortNewest: "Mới nhất",
+      sortOldest: "Cũ nhất",
+      btnSelectAll: "Chọn tất cả",
+      btnDeselectAll: "Bỏ chọn",
+      blurryProtectionNote:
+        "Ảnh mờ không bao giờ được tự động chọn sẵn để tránh mất nhầm ảnh kỷ niệm.",
+      selectedSummary: (count: number, size: string) =>
+        `Đã chọn ${count} mục (${size})`,
+      btnMoveToBin: "Chuyển vào Thùng chờ",
+      btnMoveToBinWithSize: (size: string) => `Chuyển vào Thùng chờ (${size})`,
+      emptyTitle: "Không có mục nào trong danh mục này",
+      emptyDesc: "Mọi thứ đều gọn gàng — chưa có mục nào cần xem xét.",
+      loadingMore: "Đang tải thêm...",
+      btnLoadMore: (loaded: number, total: number) =>
+        `Tải thêm (${loaded}/${total})`,
+      previewBtn: "Preview",
+      revealBtn: isWindows ? "Explorer" : "Finder",
+      previewClose: "Đóng",
+      previewSelect: "Chọn",
+      previewSelected: "Đã chọn",
+      previewPrev: "Trước",
+      previewNext: "Tiếp",
+      previewVideoBadge: "Video",
+      previewBlurScore: (score: string) => `Độ nét: ${score}`,
+      previewFolder: "Thư mục",
+      previewResolution: "Kích thước",
+      previewSize: "Dung lượng",
+    },
+    bin: {
+      backOverview: "Tổng quan",
+      title: "Thùng chờ",
+      bannerTitle: "Chưa xóa khỏi ổ đĩa",
+      bannerDesc: isWindows
+        ? "Các mục trong Thùng chờ vẫn còn nguyên vẹn trên ổ đĩa. Chỉ khi bạn nhấn Dọn sạch Thùng chờ, chúng mới được chuyển vào Recycle Bin (vẫn có thể khôi phục bất cứ lúc nào)."
+        : "Các mục trong Thùng chờ vẫn còn nguyên vẹn trên ổ đĩa. Chỉ khi bạn nhấn Dọn sạch Thùng chờ, chúng mới được chuyển vào Thùng rác macOS (vẫn có thể khôi phục bất cứ lúc nào).",
+      btnRestore: "Khôi phục",
+      btnRestoreSelected: "Khôi phục đã chọn",
+      btnRestoreAll: "Khôi phục tất cả",
+      btnEmptyBin: (size: string) => `Dọn sạch Thùng chờ (${size})`,
+      btnEmptying: "Đang dọn Thùng chờ...",
+      confirmEmptyTitle: isWindows
+        ? "Chuyển các mục trong Thùng chờ vào Recycle Bin?"
+        : "Chuyển các mục trong Thùng chờ vào Thùng rác?",
+      confirmEmptyDesc: (count: number, size: string) =>
+        isWindows
+          ? `Chuyển ${count} mục (${size}) từ Thùng chờ vào Recycle Bin? Bạn vẫn có thể khôi phục lại từ Recycle Bin bất cứ lúc nào.`
+          : `Chuyển ${count} mục (${size}) từ Thùng chờ vào Thùng rác macOS? Bạn vẫn có thể khôi phục lại từ Thùng rác bất cứ lúc nào.`,
+      confirmEmptyBtn: isWindows
+        ? "Chuyển vào Recycle Bin"
+        : "Chuyển vào Thùng rác",
+      emptyTitle: "Thùng chờ đang trống",
+      emptyDesc:
+        "Các ảnh hoặc video bạn chọn bỏ sẽ tạm nằm ở đây để xem lại trước khi chuyển vào Thùng rác.",
+      reportTitle: "Kết quả dọn dẹp",
+      reportSubtitle: (deleted: number, failed: number) =>
+        failed > 0
+          ? `Đã chuyển ${deleted} mục vào ${isWindows ? "Recycle Bin" : "Thùng rác"} • ${failed} mục thất bại`
+          : `Đã chuyển an toàn ${deleted} mục vào ${isWindows ? "Recycle Bin" : "Thùng rác"}`,
+      reportFreedLabel: "Dung lượng giải phóng",
+      reportDeletedLabel: "Thành công",
+      reportFailedLabel: "Thất bại",
+      reportErrDisconnected: "Ổ đĩa ngoài đang ngắt kết nối",
+      reportErrFailed: isWindows
+        ? "Không thể chuyển vào Recycle Bin"
+        : "Không thể chuyển vào Thùng rác",
+      reportClose: "Đóng",
     },
     update: {
       badgeAvailable: (version: string) =>
@@ -300,15 +446,15 @@ function createViTranslations(isWindows: boolean) {
       step1Point3: isWindows
         ? "Xử lý ngoại tuyến 100% — ảnh của bạn không bao giờ rời khỏi máy tính."
         : "Xử lý ngoại tuyến 100% — ảnh của bạn không bao giờ rời khỏi máy Mac.",
-      step2Title: "Ảnh trùng hệt & Ảnh chụp tương tự",
+      step2Title: "Tổng quan thông minh & Mọi danh mục",
       step2Desc:
-        "Kết quả được tách rõ thành hai danh mục trực quan trong giao diện 3 cột tốc độ cao.",
+        "Tự động phân loại từ Ảnh trùng, Ảnh tương tự đến Ảnh mờ, Ảnh chụp màn hình và Video & file nặng.",
       step2Point1:
-        "Ảnh trùng nhau: tìm bản sao giống hệt 100% và tự động giữ lại bản có dung lượng lớn nhất.",
+        "Ảnh trùng & Ảnh tương tự: tìm bản sao giống hệt 100% và gom loạt chụp liên tiếp để giữ lại ảnh đẹp nhất.",
       step2Point2:
-        "Ảnh tương tự: AI ngoại tuyến gom các loạt chụp liên tiếp (burst) hoặc góc chụp gần giống nhau.",
+        "Ảnh mờ, Ảnh chụp màn hình & Video & file nặng: lọc riêng thành từng mục trực quan để rà soát nhanh.",
       step2Point3:
-        "Chuyển linh hoạt giữa phím 1 (Xem lớn) và phím 2 (So sánh cạnh nhau) để đối chiếu nhanh.",
+        "Chuyển linh hoạt giữa phím 1 (Xem lớn) và phím 2 (So sánh) để rà soát nhanh.",
       step3Title: "Chấm điểm thẩm mỹ AI theo yêu cầu",
       step3Desc:
         "Trong mục Ảnh tương tự, bạn có thể chạy phân tích chuyên sâu bất cứ khi nào cần chọn ảnh đẹp nhất.",
@@ -318,17 +464,17 @@ function createViTranslations(isWindows: boolean) {
         "Phát hiện mắt nhắm, khuôn mặt mờ, đường chân trời nghiêng và bố cục 1/3.",
       step3Point3:
         "Tự động đề xuất Giữ cho khung hình sắc nét, mắt mở rõ và cân đối nhất mỗi nhóm.",
-      step4Title: "Chọn nhanh & Dọn dẹp an toàn",
+      step4Title: "Thùng chờ & Dọn dẹp an toàn",
       step4Desc:
-        "Giải phóng dung lượng ổ đĩa chỉ trong vài giây mà không lo mất nhầm ảnh gốc.",
+        "Xem lại mọi mục trong Thùng chờ trước khi chuyển vào Thùng rác — không lo mất nhầm ảnh kỷ niệm.",
       step4Point1: isWindows
-        ? "Dùng Chọn tự động (Ctrl+A) hoặc phím Space — luôn giữ an toàn 1 ảnh tốt nhất mỗi nhóm."
-        : "Dùng Chọn tự động (⌘A) hoặc phím Space — luôn giữ an toàn 1 ảnh tốt nhất mỗi nhóm.",
+        ? "Dùng Chọn tự động (Ctrl+A) hoặc phím Space để chọn ảnh cần bỏ cực nhanh."
+        : "Dùng Chọn tự động (⌘A) hoặc phím Space để chọn ảnh cần bỏ cực nhanh.",
       step4Point2:
-        "Điều hướng siêu tốc với ←/→ (đổi ảnh), ↑/↓ (đổi nhóm), cùng phím P / F để mở xem nhanh.",
+        "Mọi mục đã chọn được gom an toàn vào Thùng chờ (Bin) — có thể khôi phục lại bất cứ lúc nào.",
       step4Point3: isWindows
-        ? "Chuyển ảnh đã chọn an toàn vào Recycle Bin — khôi phục lại bất cứ lúc nào."
-        : "Chuyển ảnh đã chọn an toàn vào Thùng rác macOS — khôi phục lại bất cứ lúc nào.",
+        ? "Dọn sạch Thùng chờ để chuyển an toàn vào Recycle Bin kèm báo cáo chi tiết từng tệp."
+        : "Dọn sạch Thùng chờ để chuyển an toàn vào Thùng rác macOS kèm báo cáo chi tiết từng tệp.",
     },
   };
 }
@@ -394,6 +540,15 @@ function createEnTranslations(isWindows: boolean): Translations {
       errCleanup: isWindows
         ? "Failed to move selected photos to Recycle Bin"
         : "Failed to move selected photos to Trash",
+      toastBinnedSuccess: (count: number, size: string) =>
+        `Moved ${count} ${count === 1 ? "item" : "items"} to Bin • ${size}`,
+      toastRestoredSuccess: (count: number) =>
+        `Restored ${count} ${count === 1 ? "item" : "items"} from Bin`,
+      toastBinEmptiedSuccess: (count: number, size: string) =>
+        `Moved ${count} ${count === 1 ? "item" : "items"} to ${
+          isWindows ? "Recycle Bin" : "Trash"
+        } • Freed ${size}`,
+      errBinEmpty: "Failed to empty Bin",
     },
     api: {
       errProgress: "Unable to read scan progress",
@@ -411,6 +566,12 @@ function createEnTranslations(isWindows: boolean): Translations {
         ? "Error moving selected photos to Recycle Bin"
         : "Error moving selected photos to Trash",
       errResetDb: "Unable to reset database",
+      errSummary: "Unable to load library summary",
+      errCategory: "Unable to load category items",
+      errBinLoad: "Unable to load Bin",
+      errBinAdd: "Unable to move selected items to Bin",
+      errBinRestore: "Unable to restore items from Bin",
+      errBinEmpty: "Unable to empty Bin",
     },
     home: {
       viewPreviousResults: (size: string) => `Previous scan (${size})`,
@@ -451,6 +612,11 @@ function createEnTranslations(isWindows: boolean): Translations {
     results: {
       btnChangeFolder: "Change Folder",
       btnRefresh: "Refresh",
+      navOverview: "Overview",
+      navBlurry: "Blurry",
+      navScreenshots: "Screenshots",
+      navLarge: "Videos & Large Files",
+      navBin: "Bin",
       secStorage: "Storage",
       secDuplicates: "Exact Duplicates",
       navAllDuplicates: "Duplicates",
@@ -462,6 +628,8 @@ function createEnTranslations(isWindows: boolean): Translations {
         `${count} ${count === 1 ? "photo" : "photos"}`,
       masterSubtitle: (groups: number, size: string) =>
         `${groups} ${groups === 1 ? "group" : "groups"} • ${size}`,
+      masterItemsSubtitle: (count: number, size: string) =>
+        `${count} ${count === 1 ? "item" : "items"} • ${size}`,
       groupPhotosCount: (count: number) =>
         `${count} ${count === 1 ? "photo" : "photos"}`,
       groupSelectedCount: (checked: number, total: number) =>
@@ -473,7 +641,10 @@ function createEnTranslations(isWindows: boolean): Translations {
       btnDeselectAll: "Deselect All",
       sortBySize: "Sort by Size",
       sortByCount: "Sort by Photo Count",
+      sortByNewest: "Sort: Newest",
+      sortByOldest: "Sort: Oldest",
       emptyGroups: "No photo groups in this category.",
+      emptyFlatItems: "No items in this category.",
       loadingMoreGroups: "Loading more photo groups...",
       btnLoadMoreGroups: (loaded: number, total: number) =>
         `Load more (${loaded}/${total})`,
@@ -487,6 +658,10 @@ function createEnTranslations(isWindows: boolean): Translations {
       btnHideSidebar: "Hide Sidebar",
       viewSingle: "Large View",
       viewGrid: "Compare",
+      viewGridFlat: "Grid",
+      btnPlayVideo: "Play Video",
+      videoUnsupportedInline: "This video format cannot be played inline",
+      videoOpenExternal: "Open in Default Player",
       btnOpenPreview: "Preview",
       btnOpenFinder: isWindows ? "Explorer" : "Finder",
       btnOpenGroup: "Open Group",
@@ -526,6 +701,8 @@ function createEnTranslations(isWindows: boolean): Translations {
       statSelectedLine2: isWindows ? "for Recycle Bin" : "for Trash",
       statTotalLine1: "photos in",
       statTotalLine2: "this group",
+      statTotalItemsLine1: "items in",
+      statTotalItemsLine2: "this view",
       scoreLabel: "Quality",
       techScoreShortLabel: "Tech",
       aestheticScoreLabel: "Aesthetic Score",
@@ -562,6 +739,9 @@ function createEnTranslations(isWindows: boolean): Translations {
       statusKeepingClickToDelete: isWindows
         ? "Keeping (Click to select for Recycle Bin)"
         : "Keeping (Click to select for Trash)",
+      statusSelectedForBin: "Selected for Bin",
+      statusSelectedToRestore: "Selected to restore",
+      statusInBinClickToSelect: "In Bin (Click to select)",
       filmstripSuggestedKeep: "• Keep",
       cardSuggestedKeep: "Recommended to keep",
       cardPhotoIndex: (idx: number) => `Photo #${idx}`,
@@ -579,6 +759,125 @@ function createEnTranslations(isWindows: boolean): Translations {
       btnFreeUpTooltip: isWindows
         ? "Safely move selected photos to Recycle Bin (restorable anytime)"
         : "Safely move selected photos to macOS Trash (restorable anytime)",
+      btnMoveToBin: (size: string) => `Move to Bin (${size})`,
+      btnMoveToBinTooltip:
+        "Stage selected photos in the in-app Bin to review before moving to system trash",
+    },
+    overview: {
+      title: "Library Overview",
+      btnScanOther: "Scan Folder",
+      btnRefresh: "Refresh",
+      btnBin: "Bin",
+      heroReclaimable: "Reclaimable",
+      heroLibrary: "Library",
+      heroTotalFreed: "Total Freed",
+      btnFindSimilar: "Find Similar",
+      unitGroups: "groups",
+      unitItems: "items",
+      countGroups: (count: number) =>
+        `${count} ${count === 1 ? "group" : "groups"}`,
+      countItems: (count: number) =>
+        `${count} ${count === 1 ? "item" : "items"}`,
+      catDuplicatesTitle: "Duplicates",
+      catDuplicatesDesc: "100% identical copies, keeping the largest file",
+      catSimilarsTitle: "Similar",
+      catSimilarsDesc: "Burst shots and visually similar angles",
+      catBlurryTitle: "Blurry",
+      catBlurryDesc: "Out-of-focus or motion-blurred photos detected locally",
+      catScreenshotsTitle: "Screenshots",
+      catScreenshotsDesc: "Captured screen images and app window snapshots",
+      catLargeTitle: "Videos & Large Files",
+      catLargeDesc: "Videos and oversized photos taking up disk space",
+      catBinTitle: "Bin",
+      catBinDesc: "Staged items waiting for final cleanup",
+      historyTitle: "Cleanup History",
+      historyEmpty: "No cleanup history yet.",
+      historyEntry: (count: number, size: string) =>
+        `Cleaned ${count} ${count === 1 ? "item" : "items"} • ${size}`,
+      disconnectedVolumesNotice: (volumes: string) =>
+        `External drive disconnected (${volumes}) — Scan data for this drive is safely preserved until reconnected.`,
+      emptyCategoryHint: "Nothing to clean",
+      btnOpen: "Open",
+    },
+    category: {
+      backOverview: "Overview",
+      titleBlurry: "Blurry",
+      titleScreenshots: "Screenshots",
+      titleLarge: "Videos & Large Files",
+      titleAll: "All Media",
+      sortSize: "Size",
+      sortNewest: "Newest",
+      sortOldest: "Oldest",
+      btnSelectAll: "Select All",
+      btnDeselectAll: "Deselect",
+      blurryProtectionNote:
+        "Blurry photos are never auto-selected to avoid accidentally losing cherished memories.",
+      selectedSummary: (count: number, size: string) =>
+        `Selected ${count} ${count === 1 ? "item" : "items"} (${size})`,
+      btnMoveToBin: "Move to Bin",
+      btnMoveToBinWithSize: (size: string) => `Move to Bin (${size})`,
+      emptyTitle: "No items in this category",
+      emptyDesc: "Everything looks clean — no items found to review.",
+      loadingMore: "Loading more...",
+      btnLoadMore: (loaded: number, total: number) =>
+        `Load more (${loaded}/${total})`,
+      previewBtn: "Preview",
+      revealBtn: isWindows ? "Explorer" : "Finder",
+      previewClose: "Close",
+      previewSelect: "Select",
+      previewSelected: "Selected",
+      previewPrev: "Previous",
+      previewNext: "Next",
+      previewVideoBadge: "Video",
+      previewBlurScore: (score: string) => `Sharpness: ${score}`,
+      previewFolder: "Folder",
+      previewResolution: "Dimensions",
+      previewSize: "Size",
+    },
+    bin: {
+      backOverview: "Overview",
+      title: "Bin",
+      bannerTitle: "Not deleted from disk yet",
+      bannerDesc: isWindows
+        ? "Items in the Bin are still untouched on your drive. Only when you click Empty Bin will they be moved to the Windows Recycle Bin (restorable anytime)."
+        : "Items in the Bin are still untouched on your drive. Only when you click Empty Bin will they be moved to macOS Trash (restorable anytime).",
+      btnRestore: "Restore",
+      btnRestoreSelected: "Restore Selected",
+      btnRestoreAll: "Restore All",
+      btnEmptyBin: (size: string) => `Empty Bin (${size})`,
+      btnEmptying: "Emptying Bin...",
+      confirmEmptyTitle: isWindows
+        ? "Move Bin items to Recycle Bin?"
+        : "Move Bin items to macOS Trash?",
+      confirmEmptyDesc: (count: number, size: string) =>
+        isWindows
+          ? `Move ${count} ${
+              count === 1 ? "item" : "items"
+            } (${size}) from Bin to Windows Recycle Bin? You can still restore them from Recycle Bin anytime.`
+          : `Move ${count} ${
+              count === 1 ? "item" : "items"
+            } (${size}) from Bin to macOS Trash? You can still restore them from Trash anytime.`,
+      confirmEmptyBtn: isWindows ? "Move to Recycle Bin" : "Move to Trash",
+      emptyTitle: "Bin is Empty",
+      emptyDesc:
+        "Photos or videos you stage for removal will wait here for final review before moving to system trash.",
+      reportTitle: "Cleanup Report",
+      reportSubtitle: (deleted: number, failed: number) =>
+        failed > 0
+          ? `Moved ${deleted} ${deleted === 1 ? "item" : "items"} to ${
+              isWindows ? "Recycle Bin" : "Trash"
+            } • ${failed} failed`
+          : `Safely moved ${deleted} ${deleted === 1 ? "item" : "items"} to ${
+              isWindows ? "Recycle Bin" : "Trash"
+            }`,
+      reportFreedLabel: "Space Freed",
+      reportDeletedLabel: "Moved",
+      reportFailedLabel: "Failed",
+      reportErrDisconnected: "External drive disconnected",
+      reportErrFailed: isWindows
+        ? "Could not move to Recycle Bin"
+        : "Could not move to Trash",
+      reportClose: "Done",
     },
     update: {
       badgeAvailable: (version: string) =>
@@ -637,15 +936,15 @@ function createEnTranslations(isWindows: boolean): Translations {
       step1Point3: isWindows
         ? "100% offline processing — your photos never leave your PC."
         : "100% offline processing — your photos never leave your Mac.",
-      step2Title: "Exact Duplicates vs. Similar Shots",
+      step2Title: "Smart Overview & Every Category",
       step2Desc:
-        "Results are cleanly separated into two categories inside a fast 3-pane workspace.",
+        "Automatically organizes Duplicates, Similar shots, Blurry photos, Screenshots, and Videos & Large Files.",
       step2Point1:
-        "Exact Duplicates: detects 100% identical copies and automatically keeps the largest file size.",
+        "Duplicates & Similar: groups 100% identical copies and burst sequences while keeping the best frame.",
       step2Point2:
-        "Similar Photos: offline AI groups burst sequences and similar-angle shots together.",
+        "Blurry, Screenshots & Videos & Large Files: sorted into dedicated views for rapid inspection.",
       step2Point3:
-        "Switch effortlessly between 1 (Large View) and 2 (Side-by-Side Compare) to inspect details.",
+        "Switch effortlessly between 1 (Large View) and 2 (Compare) to triage in seconds.",
       step3Title: "On-Demand AI Aesthetic Scoring",
       step3Desc:
         "Inside Similar Photos, run deep AI scoring whenever you want help picking the best frame.",
@@ -655,17 +954,17 @@ function createEnTranslations(isWindows: boolean): Translations {
         "Detects closed eyes, blurry faces, tilted horizons, and rule-of-thirds composition.",
       step3Point3:
         "Automatically highlights the sharpest, best-composed frame in each group as Keep.",
-      step4Title: "Fast Selection & Safe Cleanup",
+      step4Title: "Bin & Safe Cleanup",
       step4Desc:
-        "Reclaim gigabytes of disk space in seconds without risking permanent photo loss.",
+        "Review everything staged in your Bin before moving to system trash — zero risk of losing cherished memories.",
       step4Point1: isWindows
-        ? "Use Auto Select (Ctrl+A) or Space — always keeps 1 best photo safe per group."
-        : "Use Auto Select (⌘A) or Space — always keeps 1 best photo safe per group.",
+        ? "Use Auto Select (Ctrl+A) or Space to pick photos for removal effortlessly."
+        : "Use Auto Select (⌘A) or Space to pick photos for removal effortlessly.",
       step4Point2:
-        "Navigate rapidly with ←/→ (photos), ↑/↓ (groups), and P / F to preview or reveal files.",
+        "Selected items are staged safely in the in-app Bin — restore anything with one click.",
       step4Point3: isWindows
-        ? "Moves selected photos safely to the Windows Recycle Bin — restorable anytime."
-        : "Moves selected photos safely to macOS Trash — restorable anytime.",
+        ? "Empty Bin to move items safely to Windows Recycle Bin with a clear per-file cleanup report."
+        : "Empty Bin to move items safely to macOS Trash with a clear per-file cleanup report.",
     },
   };
 }

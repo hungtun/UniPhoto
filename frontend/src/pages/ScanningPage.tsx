@@ -68,7 +68,7 @@ export default function ScanningPage({
       </header>
 
       <main className="flex-1 flex items-center justify-center px-6 py-4">
-        <div className="bg-[#1E1E20] border border-white/[0.08] rounded-2xl p-7 max-w-md w-full shadow-xl">
+        <div className="lg-card lg-rise-in rounded-[24px] p-7 max-w-md w-full">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
               <div className="w-10 h-10 rounded-xl bg-[#0A84FF]/14 border border-[#0A84FF]/25 text-[#0A84FF] flex items-center justify-center shrink-0">
@@ -136,7 +136,7 @@ export default function ScanningPage({
             type="button"
             onClick={onCancelScan}
             disabled={isCancelling}
-            className="mt-5 w-full bg-[#2C2C2E] hover:bg-[#3A3A3C] border border-white/[0.08] text-[#F2F2F7] py-2 px-4 rounded-[8px] text-[12.5px] font-medium inline-flex items-center justify-center gap-1.5 disabled:opacity-50 disabled:pointer-events-none transition-colors cursor-pointer"
+            className="mt-5 w-full lg-btn text-[#F2F2F7] py-2 px-4 rounded-full text-[12.5px] font-medium inline-flex items-center justify-center gap-1.5 disabled:opacity-50 disabled:pointer-events-none transition-colors cursor-pointer"
           >
             <IconClose className="w-[13px] h-[13px] text-[#AEAEB2]" />
             <span>

@@ -54,6 +54,90 @@ export interface PhotoItem {
   has_closed_eyes: boolean | null;
   aesthetic_tags: string[];
   thumbnail_url: string;
+  media_url?: string;
+  media_type?: "image" | "video";
+  is_screenshot?: boolean;
+  blur_score?: number | null;
+  duration_seconds?: number | null;
+  in_bin?: boolean;
+}
+
+export type MediaCategory = "blurry" | "screenshots" | "large" | "all";
+export type CategorySort = "size" | "newest" | "oldest";
+
+export interface SummaryCategoryStat {
+  count: number;
+  group_count?: number;
+  bytes: number;
+  reclaimable_bytes: number;
+  preview_photo_ids: number[];
+}
+
+export interface CleanupHistoryEntry {
+  id?: number;
+  created_at: string;
+  photo_count: number;
+  freed_bytes: number;
+}
+
+export interface LibrarySummaryResponse {
+  library: {
+    count: number;
+    bytes: number;
+  };
+  total_reclaimable_bytes: number;
+  disconnected_volumes: string[];
+  categories: {
+    duplicates: SummaryCategoryStat;
+    similars: SummaryCategoryStat;
+    blurry: SummaryCategoryStat;
+    screenshots: SummaryCategoryStat;
+    large: SummaryCategoryStat;
+    bin: SummaryCategoryStat;
+  };
+  history: {
+    total_freed_bytes: number;
+    total_freed_count: number;
+    recent: CleanupHistoryEntry[];
+  };
+}
+
+export interface CategoryListResponse {
+  kind: string;
+  total_count: number;
+  total_bytes: number;
+  disconnected_volumes: string[];
+  items: PhotoItem[];
+}
+
+export interface BinListResponse {
+  total_count: number;
+  total_bytes: number;
+  disconnected_volumes: string[];
+  items: PhotoItem[];
+}
+
+export interface BinAddResponse {
+  count: number;
+  bytes: number;
+}
+
+export interface BinRestoreResponse {
+  count: number;
+}
+
+export interface CleanupItemResult {
+  id: number;
+  file_name: string;
+  ok: boolean;
+  error: string | null;
+}
+
+export interface EmptyBinResponse {
+  deleted_count: number;
+  freed_bytes: number;
+  failed_count: number;
+  results: CleanupItemResult[];
 }
 
 export interface ClusterGroup {
@@ -241,11 +325,14 @@ export async function scoreClusterAestheticsApi(): Promise<AestheticScoreRespons
 
 export async function fetchClustersApi(
   limit = 100,
-  offset = 0
+  offset = 0,
+  sync = false
 ): Promise<ClusterListResponse> {
   const base = await resolveApiBase();
   const res = await fetch(
-    `${base}/photos/clusters?limit=${limit}&offset=${offset}`
+    `${base}/photos/clusters?limit=${limit}&offset=${offset}${
+      sync ? "&sync=true" : ""
+    }`
   );
   if (!res.ok) throw new Error(apiText().errLoadClusters);
   return res.json();
@@ -253,11 +340,14 @@ export async function fetchClustersApi(
 
 export async function fetchDuplicatesApi(
   limit = 100,
-  offset = 0
+  offset = 0,
+  sync = false
 ): Promise<DuplicateListResponse> {
   const base = await resolveApiBase();
   const res = await fetch(
-    `${base}/photos/duplicates?limit=${limit}&offset=${offset}`
+    `${base}/photos/duplicates?limit=${limit}&offset=${offset}${
+      sync ? "&sync=true" : ""
+    }`
   );
   if (!res.ok) throw new Error(apiText().errLoadDuplicates);
   return res.json();
@@ -327,5 +417,118 @@ export async function resetDatabaseApi() {
   const base = await resolveApiBase();
   const res = await fetch(`${base}/photos/reset`, { method: "POST" });
   if (!res.ok) throw new Error(apiText().errResetDb);
+  return res.json();
+}
+
+async function readErrorDetail(res: Response): Promise<string> {
+  try {
+    const err = await res.json();
+    return typeof err?.detail === "string" ? err.detail : "";
+  } catch {
+    return "";
+  }
+}
+
+export async function fetchLibrarySummaryApi(
+  sync = false
+): Promise<LibrarySummaryResponse> {
+  const base = await resolveApiBase();
+  const res = await fetch(
+    `${base}/photos/summary${sync ? "?sync=true" : ""}`,
+    { cache: "no-store" }
+  );
+  if (!res.ok) {
+    const detail = await readErrorDetail(res);
+    throw new Error(detail || apiText().errSummary);
+  }
+  return res.json();
+}
+
+export async function fetchCategoryApi(
+  kind: MediaCategory,
+  limit = 100,
+  offset = 0,
+  sort: CategorySort = "size",
+  sync = false
+): Promise<CategoryListResponse> {
+  const base = await resolveApiBase();
+  const res = await fetch(
+    `${base}/photos/category/${kind}?limit=${limit}&offset=${offset}&sort=${sort}${
+      sync ? "&sync=true" : ""
+    }`,
+    { cache: "no-store" }
+  );
+  if (!res.ok) {
+    const detail = await readErrorDetail(res);
+    throw new Error(detail || apiText().errCategory);
+  }
+  return res.json();
+}
+
+export async function fetchBinApi(
+  limit = 100,
+  offset = 0,
+  sync = false
+): Promise<BinListResponse> {
+  const base = await resolveApiBase();
+  const res = await fetch(
+    `${base}/photos/bin?limit=${limit}&offset=${offset}${
+      sync ? "&sync=true" : ""
+    }`,
+    { cache: "no-store" }
+  );
+  if (!res.ok) {
+    const detail = await readErrorDetail(res);
+    throw new Error(detail || apiText().errBinLoad);
+  }
+  return res.json();
+}
+
+export async function addToBinApi(
+  photoIds: number[]
+): Promise<BinAddResponse> {
+  const base = await resolveApiBase();
+  const res = await fetch(`${base}/photos/bin/add`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ photo_ids: photoIds }),
+  });
+  if (!res.ok) {
+    const detail = await readErrorDetail(res);
+    throw new Error(detail || apiText().errBinAdd);
+  }
+  return res.json();
+}
+
+export async function restoreFromBinApi(
+  photoIds: number[],
+  all = false
+): Promise<BinRestoreResponse> {
+  const base = await resolveApiBase();
+  const res = await fetch(`${base}/photos/bin/restore`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ photo_ids: photoIds, all }),
+  });
+  if (!res.ok) {
+    const detail = await readErrorDetail(res);
+    throw new Error(detail || apiText().errBinRestore);
+  }
+  return res.json();
+}
+
+export async function emptyBinApi(
+  photoIds?: number[]
+): Promise<EmptyBinResponse> {
+  const base = await resolveApiBase();
+  const res = await fetch(`${base}/photos/bin/empty`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(photoIds !== undefined ? { photo_ids: photoIds } : {}),
+  });
+  if (!res.ok) {
+    const detail = await readErrorDetail(res);
+    throw new Error(detail || apiText().errBinEmpty);
+  }
   return res.json();
 }

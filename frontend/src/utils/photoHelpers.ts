@@ -1,7 +1,18 @@
 import { PhotoItem } from "../api/PhotoApi";
 
-export type ScreenMode = "home" | "scanning" | "results";
-export type SidebarFilter = "duplicates" | "similars" | "selected";
+export type ScreenMode =
+  | "home"
+  | "scanning"
+  | "overview"
+  | "results";
+export type SidebarFilter =
+  | "duplicates"
+  | "similars"
+  | "blurry"
+  | "screenshots"
+  | "large"
+  | "selected"
+  | "bin";
 export type ViewLayout = "single" | "grid";
 export type SortMode = "size" | "count";
 export type ScanStepKey =
@@ -167,4 +178,14 @@ export function getBestPhotoReasonKey(
 export function getBaseTitle(fileName: string): string {
   const dotIdx = fileName.lastIndexOf(".");
   return dotIdx > 0 ? fileName.slice(0, dotIdx) : fileName;
+}
+
+export function formatDuration(seconds: number | null | undefined): string {
+  if (seconds === null || seconds === undefined || !Number.isFinite(seconds) || seconds < 0) {
+    return "0:00";
+  }
+  const totalSec = Math.floor(seconds);
+  const mins = Math.floor(totalSec / 60);
+  const secs = totalSec % 60;
+  return `${mins}:${secs.toString().padStart(2, "0")}`;
 }

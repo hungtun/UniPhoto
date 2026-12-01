@@ -10,6 +10,7 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 import cv2
 import numpy as np
 from PIL import Image
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.core.config import is_packaged_runtime, settings
@@ -400,7 +401,11 @@ def cluster_unassigned_photos(
 
     keep_photos = (
         db.query(Photo)
-        .filter(Photo.status == "keep")
+        .filter(
+            Photo.status == "keep",
+            func.coalesce(Photo.media_type, "image") == "image",
+            func.coalesce(Photo.in_bin, 0) == 0,
+        )
         .order_by(Photo.timestamp.asc())
         .all()
     )

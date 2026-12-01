@@ -56,8 +56,8 @@ export default function GlassModal({
 
   const confirmBtnClasses =
     tone === "rose"
-      ? "bg-[#FF453A] hover:bg-[#FF554B] text-white"
-      : "bg-[#007AFF] hover:bg-[#0071EB] text-white";
+      ? "lg-btn-tint lg-red"
+      : "lg-btn-tint";
 
   return (
     <div
@@ -68,11 +68,11 @@ export default function GlassModal({
       onClick={() => {
         if (!isLoading) onCancel();
       }}
-      className="fixed inset-0 z-50 bg-black/55 backdrop-blur-sm flex items-center justify-center p-4 select-none"
+      className="lg-fade-in fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4 select-none"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="bg-[#262629]/95 backdrop-blur-2xl max-w-[380px] w-full rounded-2xl p-5 border border-white/[0.12] shadow-2xl"
+        className="lg-surface lg-pop-in max-w-[380px] w-full rounded-[22px] p-5"
       >
         <div className="flex items-start gap-3.5">
           <div
@@ -102,7 +102,7 @@ export default function GlassModal({
             type="button"
             disabled={isLoading}
             onClick={onCancel}
-            className="bg-[#3A3A3C] hover:bg-[#48484A] px-4 py-1.5 rounded-[7px] text-[12.5px] font-medium text-[#F2F2F7] disabled:opacity-45 transition-colors cursor-pointer"
+            className="lg-btn px-4 py-1.5 rounded-full text-[12.5px] font-medium text-[#F2F2F7] disabled:opacity-45 transition-colors cursor-pointer"
           >
             {cancelLabel}
           </button>
@@ -111,7 +111,7 @@ export default function GlassModal({
             type="button"
             disabled={isLoading}
             onClick={onConfirm}
-            className={`${confirmBtnClasses} px-4 py-1.5 rounded-[7px] text-[12.5px] font-medium disabled:opacity-45 transition-colors shadow-xs cursor-pointer`}
+            className={`${confirmBtnClasses} px-4 py-1.5 rounded-full text-[12.5px] font-medium disabled:opacity-45 transition-colors cursor-pointer`}
           >
             {confirmLabel}
           </button>

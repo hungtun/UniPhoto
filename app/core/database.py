@@ -18,6 +18,9 @@ def _set_sqlite_pragma(dbapi_connection, connection_record):
     cursor.execute("PRAGMA journal_mode=WAL;")
     cursor.execute("PRAGMA synchronous=NORMAL;")
     cursor.execute("PRAGMA foreign_keys=ON;")
+    cursor.execute("PRAGMA cache_size=-32000;")
+    cursor.execute("PRAGMA temp_store=MEMORY;")
+    cursor.execute("PRAGMA busy_timeout=5000;")
     cursor.close()
 
 
@@ -51,6 +54,11 @@ def _migrate_sqlite_columns() -> None:
         "tilt_angle": "FLOAT",
         "has_closed_eyes": "INTEGER",
         "aesthetic_tags": "VARCHAR(500)",
+        "media_type": "VARCHAR(16) DEFAULT 'image'",
+        "is_screenshot": "INTEGER",
+        "blur_score": "FLOAT",
+        "duration_seconds": "FLOAT",
+        "in_bin": "INTEGER DEFAULT 0",
     }
     with engine.begin() as conn:
         rows = conn.execute(text("PRAGMA table_info(photos);")).fetchall()
@@ -62,6 +70,22 @@ def _migrate_sqlite_columns() -> None:
                 conn.execute(
                     text(f"ALTER TABLE photos ADD COLUMN {col_name} {col_type};")
                 )
+
+        conn.execute(
+            text(
+                "CREATE INDEX IF NOT EXISTS idx_photos_bin_size ON photos(in_bin, file_size DESC);"
+            )
+        )
+        conn.execute(
+            text(
+                "CREATE INDEX IF NOT EXISTS idx_photos_bin_media_ss ON photos(in_bin, media_type, is_screenshot);"
+            )
+        )
+        conn.execute(
+            text(
+                "CREATE INDEX IF NOT EXISTS idx_photos_bin_blur ON photos(in_bin, blur_score);"
+            )
+        )
 
 
 def init_db():

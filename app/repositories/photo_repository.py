@@ -49,7 +49,10 @@ class PhotoRepository:
         excluded_prefixes: Optional[List[str]] = None,
     ) -> Tuple[int, int, int, List[int]]:
         base_q = _apply_excluded_prefixes(
-            db.query(Photo).filter(Photo.cluster_id.isnot(None)),
+            db.query(Photo).filter(
+                Photo.cluster_id.isnot(None),
+                func.coalesce(Photo.in_bin, 0) == 0,
+            ),
             excluded_prefixes,
         )
         grouped = (
@@ -110,7 +113,10 @@ class PhotoRepository:
             return []
         return (
             db.query(Photo)
-            .filter(Photo.cluster_id.in_(cluster_ids))
+            .filter(
+                Photo.cluster_id.in_(cluster_ids),
+                func.coalesce(Photo.in_bin, 0) == 0,
+            )
             .order_by(Photo.timestamp.asc())
             .all()
         )
@@ -123,7 +129,10 @@ class PhotoRepository:
         excluded_prefixes: Optional[List[str]] = None,
     ) -> Tuple[int, int, int, List[str]]:
         base_q = _apply_excluded_prefixes(
-            db.query(Photo).filter(Photo.phash.isnot(None)),
+            db.query(Photo).filter(
+                Photo.phash.isnot(None),
+                func.coalesce(Photo.in_bin, 0) == 0,
+            ),
             excluded_prefixes,
         )
         grouped = (
@@ -177,7 +186,14 @@ class PhotoRepository:
     def get_photos_by_phashes(db: Session, phashes: List[str]) -> List[Photo]:
         if not phashes:
             return []
-        return db.query(Photo).filter(Photo.phash.in_(phashes)).all()
+        return (
+            db.query(Photo)
+            .filter(
+                Photo.phash.in_(phashes),
+                func.coalesce(Photo.in_bin, 0) == 0,
+            )
+            .all()
+        )
 
     @staticmethod
     def delete(db: Session, photo: Photo) -> None:

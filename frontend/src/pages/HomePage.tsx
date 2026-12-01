@@ -130,7 +130,7 @@ export default function HomePage({
             <button
               type="button"
               onClick={onOpenResults}
-              className="bg-[#2C2C2E] hover:bg-[#3A3A3C] text-[#E5E5EA] hover:text-white text-[12px] px-3 py-1 rounded-[7px] font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="lg-btn text-[#E5E5EA] hover:text-white text-[12px] px-3 py-1 rounded-full font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer"
             >
               <IconPhotoStack className="w-[14px] h-[14px] text-[#0A84FF]" />
               <span>
@@ -142,7 +142,7 @@ export default function HomePage({
             type="button"
             onClick={onOpenTutorial}
             title={t.tutorial.btnOpenTutorialTooltip}
-            className="bg-[#2C2C2E] hover:bg-[#3A3A3C] text-[#E5E5EA] hover:text-white text-[12px] px-2.5 py-1 rounded-[7px] font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+            className="lg-btn text-[#E5E5EA] hover:text-white text-[12px] px-2.5 py-1 rounded-full font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer"
           >
             <IconQuestionCircle className="w-[14px] h-[14px] text-[#0A84FF]" />
             <span>{t.tutorial.btnOpenTutorial}</span>
@@ -163,12 +163,12 @@ export default function HomePage({
           {/* Native macOS Finder / Photos Dropzone Panel */}
           <div
             onClick={onPickFolder}
-            className={`w-full max-w-md rounded-2xl p-8 flex flex-col items-center justify-center cursor-pointer transition-colors ${
+            className={`lg-card lg-card-i w-full max-w-md rounded-[24px] p-8 flex flex-col items-center justify-center cursor-pointer ${
               isDraggingFolder
                 ? "bg-[#0A84FF]/[0.08] border border-dashed border-[#0A84FF]"
                 : folderPath
-                ? "bg-[#1E1E20] border border-dashed border-[#0A84FF]/60 hover:border-[#0A84FF]"
-                : "bg-[#1E1E20] border border-dashed border-white/[0.14] hover:border-[#0A84FF]"
+                ? "border border-dashed border-[#0A84FF]/60 hover:border-[#0A84FF]"
+                : "border border-dashed border-white/[0.14] hover:border-[#0A84FF]"
             }`}
           >
             <div
@@ -206,7 +206,7 @@ export default function HomePage({
                 >
                   {folderPath}
                 </span>
-                <span className="bg-[#2C2C2E] hover:bg-[#3A3A3C] text-[11.5px] text-[#E5E5EA] px-3 py-1 rounded-[6px] mt-3.5 font-medium transition-colors">
+                <span className="lg-btn text-[11.5px] text-[#E5E5EA] px-3 py-1 rounded-full mt-3.5 font-medium">
                   {isDraggingFolder
                     ? t.home.dropFolderActive
                     : t.home.changeFolderLink}
@@ -216,7 +216,7 @@ export default function HomePage({
           </div>
 
           {/* Native macOS Grouped Preference Rows */}
-          <div className="w-full max-w-md mt-3.5 bg-[#1E1E20] border border-white/[0.07] rounded-xl divide-y divide-white/[0.06] overflow-hidden text-left">
+          <div className="lg-card w-full max-w-md mt-3.5 rounded-[16px] divide-y divide-white/[0.06] overflow-hidden text-left">
             <div
               onClick={() => setRunAiClusterToo(!runAiClusterToo)}
               className="flex items-center gap-3 px-4 py-2.5 hover:bg-white/[0.03] transition-colors cursor-pointer"
@@ -243,7 +243,7 @@ export default function HomePage({
           <button
             type="button"
             onClick={onStartScan}
-            className="mt-5 w-full max-w-md bg-[#007AFF] hover:bg-[#0071EB] active:bg-[#0062CC] py-2.5 px-6 rounded-[9px] font-medium text-[13.5px] text-white shadow-sm transition-colors cursor-pointer"
+            className="mt-5 w-full max-w-md lg-btn-tint py-2.5 px-6 rounded-full font-medium text-[13.5px] text-white transition-colors cursor-pointer"
           >
             {folderPath ? t.home.btnStartScan : t.home.btnPickAndScan}
           </button>

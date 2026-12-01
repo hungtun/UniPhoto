@@ -51,11 +51,11 @@ export default function UpdateModal({ open, info, onClose }: UpdateModalProps) {
       aria-modal="true"
       aria-labelledby="update-modal-title"
       onClick={onClose}
-      className="fixed inset-0 z-50 bg-black/55 backdrop-blur-sm flex items-center justify-center p-4 select-none"
+      className="lg-fade-in fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4 select-none"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="bg-[#262629]/95 backdrop-blur-2xl max-w-[430px] w-full rounded-2xl p-5 border border-white/[0.12] shadow-2xl"
+        className="lg-surface lg-pop-in max-w-[430px] w-full rounded-[22px] p-5"
       >
         <div className="flex items-start gap-3.5">
           <div className="w-10 h-10 rounded-xl shrink-0 border bg-[#0A84FF]/15 border-[#0A84FF]/35 text-[#0A84FF] flex items-center justify-center">
@@ -139,7 +139,7 @@ export default function UpdateModal({ open, info, onClose }: UpdateModalProps) {
             <button
               type="button"
               onClick={onClose}
-              className="bg-[#3A3A3C] hover:bg-[#48484A] px-3.5 py-1.5 rounded-[7px] text-[12.5px] font-medium text-[#F2F2F7] transition-colors cursor-pointer"
+              className="lg-btn px-3.5 py-1.5 rounded-full text-[12.5px] font-medium text-[#F2F2F7] transition-colors cursor-pointer"
             >
               {t.update.btnLater}
             </button>
@@ -147,7 +147,7 @@ export default function UpdateModal({ open, info, onClose }: UpdateModalProps) {
             <button
               type="button"
               onClick={handleDownload}
-              className="bg-[#007AFF] hover:bg-[#0071EB] text-white px-4 py-1.5 rounded-[7px] text-[12.5px] font-medium transition-colors shadow-xs cursor-pointer inline-flex items-center gap-1.5"
+              className="lg-btn-tint text-white px-4 py-1.5 rounded-full text-[12.5px] font-medium transition-colors cursor-pointer inline-flex items-center gap-1.5"
             >
               <IconArrowDownCircle className="w-[14px] h-[14px]" />
               <span>{t.update.btnDownload}</span>
