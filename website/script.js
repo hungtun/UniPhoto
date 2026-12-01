@@ -38,6 +38,7 @@ const SITE_CONFIG = {
         zipLink: "macOS .zip",
         reqOs: "macOS 12+ & Windows 10/11",
         reqFree: "Miễn phí & 100% Offline",
+        blockedLink: "Bị macOS chặn khi mở?",
         downloadsUnit: "lượt tải",
       },
       mockup: {
@@ -112,8 +113,14 @@ const SITE_CONFIG = {
         c6Desc: "Xem lại, khôi phục trước khi chuyển vào Thùng rác. Không tải ảnh lên mạng.",
       },
       install: {
-        title: "Mở lần đầu trên macOS",
-        desc: "Kéo UniPhoto vào Applications. Nếu macOS hỏi xác minh lần đầu, chạy lệnh sau trong Terminal:",
+        badge: "Khuyên dùng",
+        title: "Cài nhanh trên macOS bằng một dòng lệnh",
+        desc: "Mở Terminal, dán lệnh dưới đây. UniPhoto bản mới nhất sẽ được tải, cài vào Applications và mở ngay — macOS không chặn vì file không bị gắn cờ “tải từ Internet”.",
+        dmgSummary: "Đã tải file .dmg và bị báo “Not Opened”?",
+        dmgDesc: "macOS chặn vì UniPhoto chưa được Apple công chứng. Gỡ cờ cho file vừa tải rồi mở lại, kéo UniPhoto vào Applications:",
+        appDesc: "Nếu app vẫn bị chặn ở lần mở đầu tiên:",
+        settingsAlt: "Không dùng Terminal: bấm Done, vào System Settings → Privacy & Security, chọn “Open Anyway”.",
+        winNote: "Windows: nếu SmartScreen báo “Windows protected your PC”, chọn More info → Run anyway.",
         btnCopy: "Sao chép",
         btnCopied: "Đã chép ✓",
       },
@@ -133,6 +140,7 @@ const SITE_CONFIG = {
         zipLink: "macOS .zip",
         reqOs: "macOS 12+ & Windows 10/11",
         reqFree: "Free & 100% Offline",
+        blockedLink: "Blocked by macOS?",
         downloadsUnit: "downloads",
       },
       mockup: {
@@ -207,8 +215,14 @@ const SITE_CONFIG = {
         c6Desc: "Review and restore before anything hits the Trash. Nothing leaves your device.",
       },
       install: {
-        title: "First launch on macOS",
-        desc: "Drag UniPhoto to Applications. If Gatekeeper prompts on first launch, run in Terminal:",
+        badge: "Recommended",
+        title: "Install on macOS with one command",
+        desc: "Open Terminal and paste the command below. It downloads the latest UniPhoto, installs it into Applications and opens it — macOS won’t block it because the file isn’t flagged as downloaded from the Internet.",
+        dmgSummary: "Downloaded the .dmg and got “Not Opened”?",
+        dmgDesc: "macOS blocks it because UniPhoto isn’t notarized by Apple yet. Clear the flag on the downloaded file, open it again and drag UniPhoto into Applications:",
+        appDesc: "If the app is still blocked on first launch:",
+        settingsAlt: "Without Terminal: click Done, open System Settings → Privacy & Security and choose “Open Anyway”.",
+        winNote: "Windows: if SmartScreen shows “Windows protected your PC”, choose More info → Run anyway.",
         btnCopy: "Copy",
         btnCopied: "Copied ✓",
       },
@@ -1167,22 +1181,22 @@ const SITE_CONFIG = {
 
     window.addEventListener("resize", () => updateLiquidThumbs(false), { passive: true });
 
-    const copyBtn = document.getElementById("copyXattrBtn");
-    const copyLabel = document.getElementById("copyXattrLabel");
-    const cmdEl = document.getElementById("xattrCmdText");
-    let copyTimer = null;
-    if (copyBtn && copyLabel && cmdEl) {
-      copyBtn.addEventListener("click", async () => {
-        if (!(await copyTextSafe(cmdEl.textContent.trim()))) return;
-        copyBtn.classList.add("is-copied");
-        copyLabel.textContent = I18N[currentLang].install.btnCopied;
-        if (copyTimer) clearTimeout(copyTimer);
-        copyTimer = setTimeout(() => {
-          copyBtn.classList.remove("is-copied");
-          copyLabel.textContent = I18N[currentLang].install.btnCopy;
+    // Every copy button copies the <code> named by its data-copy-target.
+    document.querySelectorAll("[data-copy-target]").forEach((btn) => {
+      const label = btn.querySelector("[data-copy-label]");
+      let timer = null;
+      btn.addEventListener("click", async () => {
+        const cmdEl = document.getElementById(btn.getAttribute("data-copy-target"));
+        if (!cmdEl || !(await copyTextSafe(cmdEl.textContent.trim()))) return;
+        btn.classList.add("is-copied");
+        if (label) label.textContent = I18N[currentLang].install.btnCopied;
+        if (timer) clearTimeout(timer);
+        timer = setTimeout(() => {
+          btn.classList.remove("is-copied");
+          if (label) label.textContent = I18N[currentLang].install.btnCopy;
         }, 2200);
       });
-    }
+    });
 
     const revealEls = document.querySelectorAll(".reveal");
     if ("IntersectionObserver" in window) {

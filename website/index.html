@@ -86,6 +86,8 @@
           <span data-i18n="hero.reqOs">macOS 12+ &amp; Windows 10/11</span>
           <span class="meta-dot" aria-hidden="true">•</span>
           <span data-i18n="hero.reqFree">Miễn phí &amp; 100% Offline</span>
+          <span class="meta-dot" aria-hidden="true">•</span>
+          <a href="#install" class="hero-meta-link" data-i18n="hero.blockedLink">Bị macOS chặn khi mở?</a>
           <span class="hero-downloads-wrap" id="heroDownloadsWrap" hidden>
             <span class="meta-dot" aria-hidden="true">•</span>
             <span id="heroDownloadsText"></span>
@@ -307,19 +309,53 @@
       <div class="container">
         <div class="install-card lg-card">
           <div class="install-head">
-            <h2 class="install-title" data-i18n="install.title">Mở lần đầu trên macOS</h2>
-            <p class="install-desc" data-i18n="install.desc">Kéo UniPhoto vào Applications. Nếu macOS hỏi xác minh lần đầu, chạy lệnh sau trong Terminal:</p>
+            <span class="install-badge" data-i18n="install.badge">Khuyên dùng</span>
+            <h2 class="install-title" data-i18n="install.title">Cài nhanh trên macOS bằng một dòng lệnh</h2>
+            <p class="install-desc" data-i18n="install.desc">Mở Terminal, dán lệnh dưới đây. UniPhoto bản mới nhất sẽ được tải, cài vào Applications và mở ngay — macOS không chặn vì file không bị gắn cờ “tải từ Internet”.</p>
           </div>
+          <div class="terminal-bar">
+            <div class="terminal-code">
+              <span class="terminal-prompt" aria-hidden="true">$</span>
+              <code id="installCmdText">curl -fsSL https://uniphoto.vercel.app/install.sh | bash</code>
+            </div>
+            <button type="button" class="copy-btn lg-btn" data-copy-target="installCmdText">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              <span data-copy-label data-i18n="install.btnCopy">Sao chép</span>
+            </button>
+          </div>
+
+          <details class="install-more">
+            <summary data-i18n="install.dmgSummary">Đã tải file .dmg và bị báo “Not Opened”?</summary>
+            <div class="install-more-body">
+              <p class="install-desc" data-i18n="install.dmgDesc">macOS chặn vì UniPhoto chưa được Apple công chứng. Gỡ cờ cho file vừa tải rồi mở lại, kéo UniPhoto vào Applications:</p>
+          <div class="terminal-bar">
+            <div class="terminal-code">
+              <span class="terminal-prompt" aria-hidden="true">$</span>
+              <code id="dmgCmdText">xattr -c ~/Downloads/UniPhoto_*_aarch64.dmg &amp;&amp; open ~/Downloads/UniPhoto_*_aarch64.dmg</code>
+            </div>
+            <button type="button" class="copy-btn lg-btn" data-copy-target="dmgCmdText">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              <span data-copy-label data-i18n="install.btnCopy">Sao chép</span>
+            </button>
+          </div>
+
+              <p class="install-desc" data-i18n="install.appDesc">Nếu app vẫn bị chặn ở lần mở đầu tiên:</p>
           <div class="terminal-bar">
             <div class="terminal-code">
               <span class="terminal-prompt" aria-hidden="true">$</span>
               <code id="xattrCmdText">xattr -cr /Applications/UniPhoto.app</code>
             </div>
-            <button type="button" class="copy-btn lg-btn" id="copyXattrBtn">
+            <button type="button" class="copy-btn lg-btn" data-copy-target="xattrCmdText">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-              <span id="copyXattrLabel" data-i18n="install.btnCopy">Sao chép</span>
+              <span data-copy-label data-i18n="install.btnCopy">Sao chép</span>
             </button>
           </div>
+
+              <p class="install-desc install-alt" data-i18n="install.settingsAlt">Không dùng Terminal: bấm Done, vào System Settings → Privacy &amp; Security, chọn “Open Anyway”.</p>
+            </div>
+          </details>
+
+          <p class="install-win" data-i18n="install.winNote">Windows: nếu SmartScreen báo “Windows protected your PC”, chọn More info → Run anyway.</p>
         </div>
       </div>
     </section>
