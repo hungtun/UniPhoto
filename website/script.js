@@ -783,11 +783,57 @@ const SITE_CONFIG = {
 
   function updateLiquidThumbs(animate) {
     document.querySelectorAll("[data-thumb]").forEach((t) => placeThumb(t.parentElement, animate));
+    // A row that just became active hands over to the tinted lens.
+    document.querySelectorAll("[data-hover-lens]").forEach((lens) => {
+      if (lens._item && lens._item.classList.contains("is-active")) lens.setAttribute("data-hidden", "");
+    });
+  }
+
+  // Faint glass droplet that glides to the hovered row (delegated, no re-render).
+  function initHoverLenses() {
+    document.querySelectorAll("[data-hover-lens]").forEach((lens) => {
+      const container = lens.parentElement;
+      let visible = false;
+      const hide = () => { lens._item = null; visible = false; lens.setAttribute("data-hidden", ""); };
+      container.addEventListener("pointermove", (e) => {
+        if (e.pointerType === "touch") return;
+        const item = e.target instanceof Element ? e.target.closest(".mac-nav-item") : null;
+        if (!item || !container.contains(item)) { if (lens._item) hide(); return; }
+        if (item === lens._item) return;
+        lens._item = item;
+        if (item.classList.contains("is-active")) { visible = false; lens.setAttribute("data-hidden", ""); return; }
+        if (!visible) lens.setAttribute("data-instant", "");
+        lens.style.setProperty("--lg-x0", `${item.offsetLeft}px`);
+        lens.style.setProperty("--lg-y0", `${item.offsetTop}px`);
+        lens.style.setProperty("--lg-w", `${item.offsetWidth}px`);
+        lens.style.setProperty("--lg-h", `${item.offsetHeight}px`);
+        if (!visible) { void lens.offsetWidth; lens.removeAttribute("data-instant"); }
+        lens.removeAttribute("data-hidden");
+        visible = true;
+      }, { passive: true });
+      container.addEventListener("pointerleave", hide, { passive: true });
+    });
   }
 
   function initLiquidPointer() {
     const SELECTOR = ".lg-btn, .lg-tint, .btn";
     let hoverEl = null, hoverRect = null, press = null, frame = 0, lastX = 0, lastY = 0, lastTarget = null;
+    let paneEl = null, paneRect = null;
+    // Sheen + rim direction on the glass pane under the pointer.
+    const pane = (t, x, y) => {
+      const el = t instanceof Element ? t.closest("[data-lg-pane]") : null;
+      if (el !== paneEl) {
+        if (paneEl) paneEl.style.removeProperty("--lg-angle");
+        paneEl = el;
+        paneRect = el ? el.getBoundingClientRect() : null;
+      }
+      if (!paneEl) return;
+      const r = paneRect || (paneRect = paneEl.getBoundingClientRect());
+      const lx = x - r.left, ly = y - r.top;
+      paneEl.style.setProperty("--lg-px", `${lx.toFixed(0)}px`);
+      paneEl.style.setProperty("--lg-py", `${ly.toFixed(0)}px`);
+      paneEl.style.setProperty("--lg-angle", `${((Math.atan2(lx - r.width / 2, -(ly - r.height / 2)) * 180) / Math.PI).toFixed(0)}deg`);
+    };
     const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
     const find = (t) => {
       if (!(t instanceof Element)) return null;
@@ -814,6 +860,7 @@ const SITE_CONFIG = {
     };
     const flush = () => {
       frame = 0;
+      pane(lastTarget, lastX, lastY);
       if (press) { light(press.el, press.r, lastX, lastY); jelly(press, lastX, lastY); return; }
       const el = find(lastTarget);
       if (el !== hoverEl) {
@@ -851,7 +898,8 @@ const SITE_CONFIG = {
     document.addEventListener("pointerup", release, { passive: true, capture: true });
     document.addEventListener("pointercancel", release, { passive: true, capture: true });
     window.addEventListener("blur", () => release(), { passive: true });
-    document.addEventListener("scroll", () => { hoverRect = null; }, { passive: true, capture: true });
+    document.addEventListener("scroll", () => { hoverRect = null; paneRect = null; }, { passive: true, capture: true });
+    window.addEventListener("resize", () => { hoverRect = null; paneRect = null; }, { passive: true });
   }
 
   function applyVisitorOsHighlight() {
@@ -1154,6 +1202,7 @@ const SITE_CONFIG = {
     applyReleaseStateToDom();
     bindEvents();
     initLiquidPointer();
+    initHoverLenses();
     applyLanguage(currentLang);
     resolveLatestGitHubRelease();
     // Web fonts / images can shift label widths after first paint.

@@ -117,6 +117,95 @@ export function LiquidThumb({
   );
 }
 
+/**
+ * A faint glass droplet that glides to whichever item the pointer is over
+ * (items mark themselves with `data-lg-hover`). It hides over the active
+ * item, where the tinted LiquidThumb already sits. Pointer handling is
+ * delegated to the parent, and positions are written straight to the DOM,
+ * so hovering never re-renders React.
+ */
+export function LiquidHoverLens({
+  activeKey,
+  className = "",
+}: {
+  activeKey?: string | null;
+  className?: string;
+}) {
+  const lensRef = useRef<HTMLSpanElement>(null);
+  const activeRef = useRef(activeKey);
+  activeRef.current = activeKey;
+
+  useLayoutEffect(() => {
+    const lens = lensRef.current;
+    const container = lens?.parentElement;
+    if (!lens || !container) return;
+    let current: HTMLElement | null = null;
+    let visible = false;
+
+    const hide = () => {
+      current = null;
+      visible = false;
+      lens.setAttribute("data-lg-hidden", "");
+    };
+
+    const show = (item: HTMLElement) => {
+      if (item === current) return;
+      current = item;
+      if (item.getAttribute("data-lg-key") === activeRef.current) {
+        visible = false;
+        lens.setAttribute("data-lg-hidden", "");
+        return;
+      }
+      const wasVisible = visible;
+      // First appearance: jump into place, then fade/scale in.
+      if (!wasVisible) lens.setAttribute("data-lg-instant", "");
+      lens.style.setProperty("--lg-x0", `${item.offsetLeft}px`);
+      lens.style.setProperty("--lg-y0", `${item.offsetTop}px`);
+      lens.style.setProperty("--lg-w", `${item.offsetWidth}px`);
+      lens.style.setProperty("--lg-h", `${item.offsetHeight}px`);
+      if (!wasVisible) {
+        void lens.offsetWidth;
+        lens.removeAttribute("data-lg-instant");
+      }
+      lens.removeAttribute("data-lg-hidden");
+      visible = true;
+    };
+
+    const onMove = (e: PointerEvent) => {
+      if (e.pointerType === "touch") return;
+      const item =
+        e.target instanceof Element
+          ? e.target.closest<HTMLElement>("[data-lg-hover]")
+          : null;
+      if (item && container.contains(item)) show(item);
+      else if (current) hide();
+    };
+
+    container.addEventListener("pointermove", onMove, { passive: true });
+    container.addEventListener("pointerleave", hide, { passive: true });
+    return () => {
+      container.removeEventListener("pointermove", onMove);
+      container.removeEventListener("pointerleave", hide);
+    };
+  }, []);
+
+  // Selecting the hovered item hands it over to the tinted lens.
+  useLayoutEffect(() => {
+    const lens = lensRef.current;
+    if (!lens) return;
+    lens.setAttribute("data-lg-hidden", "");
+  }, [activeKey]);
+
+  return (
+    <span
+      ref={lensRef}
+      aria-hidden="true"
+      data-lg-hidden=""
+      className={`lg-thumb lg-thumb-hover ${className}`}
+    />
+  );
+}
+
 export interface LiquidSegmentOption<T extends string> {
   value: T;
   label: ReactNode;

@@ -10,11 +10,14 @@
  *   --lg-tx / --lg-ty / --lg-sx / --lg-sy
  *                     press "jelly": the element swells and stretches toward
  *                     the drag, then springs back via CSS (liquid-glass.css)
+ *   --lg-px / --lg-py on the .lg-pane under the pointer: moves its sheen
+ *                     blob (transform only) and turns its rim toward the pointer
  *
  * Everything visual stays in CSS, animated on transform / opacity only.
  */
 
 const SELECTOR = ".lg-btn, .lg-btn-tint, .lg-card-i";
+const PANE_SELECTOR = ".lg-pane";
 
 interface PressState {
   el: HTMLElement;
@@ -31,6 +34,8 @@ let reduceMotion = false;
 let hoverEl: HTMLElement | null = null;
 let hoverRect: DOMRect | null = null;
 let press: PressState | null = null;
+let paneEl: HTMLElement | null = null;
+let paneRect: DOMRect | null = null;
 
 let frame = 0;
 let lastX = 0;
@@ -101,8 +106,32 @@ function clearJelly(el: HTMLElement) {
   style.removeProperty("--lg-sy");
 }
 
+function writePane(target: EventTarget | null, x: number, y: number) {
+  const pane =
+    target instanceof Element
+      ? target.closest<HTMLElement>(PANE_SELECTOR)
+      : null;
+  if (pane !== paneEl) {
+    if (paneEl) paneEl.style.removeProperty("--lg-angle");
+    paneEl = pane;
+    paneRect = pane ? pane.getBoundingClientRect() : null;
+  }
+  if (!paneEl) return;
+  if (!paneRect) paneRect = paneEl.getBoundingClientRect();
+  const lx = x - paneRect.left;
+  const ly = y - paneRect.top;
+  const style = paneEl.style;
+  style.setProperty("--lg-px", `${lx.toFixed(0)}px`);
+  style.setProperty("--lg-py", `${ly.toFixed(0)}px`);
+  const angle =
+    (Math.atan2(lx - paneRect.width / 2, -(ly - paneRect.height / 2)) * 180) /
+    Math.PI;
+  style.setProperty("--lg-angle", `${angle.toFixed(0)}deg`);
+}
+
 function flush() {
   frame = 0;
+  writePane(lastTarget, lastX, lastY);
   if (press) {
     writeLight(press.el, press.rect, lastX, lastY);
     writeJelly(press, lastX, lastY);
@@ -167,6 +196,7 @@ function release(e?: PointerEvent) {
 
 function invalidateRect() {
   hoverRect = null;
+  paneRect = null;
 }
 
 function onPointerLeaveWindow(e: PointerEvent) {
@@ -174,6 +204,9 @@ function onPointerLeaveWindow(e: PointerEvent) {
   if (hoverEl) clearLight(hoverEl);
   hoverEl = null;
   hoverRect = null;
+  if (paneEl) paneEl.style.removeProperty("--lg-angle");
+  paneEl = null;
+  paneRect = null;
 }
 
 export function initLiquidGlass(): void {

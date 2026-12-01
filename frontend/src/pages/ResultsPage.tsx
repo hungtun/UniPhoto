@@ -13,7 +13,11 @@ import CustomCheckbox from "../components/CustomCheckbox";
 import GlassModal from "../components/GlassModal";
 import InlineVideoPlayer from "../components/InlineVideoPlayer";
 import LanguageSwitcher from "../components/LanguageSwitcher";
-import { LiquidSegmented, LiquidThumb } from "../components/LiquidGlass";
+import {
+  LiquidHoverLens,
+  LiquidSegmented,
+  LiquidThumb,
+} from "../components/LiquidGlass";
 import {
   IconArrowDownCircle,
   IconBinTray,
@@ -1061,10 +1065,15 @@ export default function ResultsPage({
                   tint
                   className="rounded-[9px]"
                 />
+                <LiquidHoverLens
+                  activeKey={sidebarFilter}
+                  className="rounded-[9px]"
+                />
                 <button
                   type="button"
                   onClick={onOpenOverview}
-                  className="relative z-[1] w-full rounded-[9px] px-2.5 py-[7px] text-[13px] flex items-center gap-2.5 transition-colors cursor-pointer text-[#E5E5EA] hover:bg-white/[0.06]"
+                  data-lg-hover
+                  className="lg-nav-item relative z-[1] w-full rounded-[9px] px-2.5 py-[7px] text-[13px] flex items-center gap-2.5 cursor-pointer text-[#E5E5EA]"
                 >
                   <IconOverview className="w-[16px] h-[16px] shrink-0 text-[#0A84FF]" />
                   <span className="truncate flex-1 text-left">
@@ -1125,15 +1134,15 @@ export default function ResultsPage({
                       type="button"
                       onClick={() => setSidebarFilter(id)}
                       data-lg-key={id}
-                      className={`relative z-[1] w-full rounded-[9px] px-2.5 py-[7px] text-[13px] flex items-center gap-2.5 transition-colors duration-200 cursor-pointer ${
-                        isActive
-                          ? "text-white font-medium"
-                          : "text-[#E5E5EA] hover:bg-white/[0.06]"
+                      data-lg-hover
+                      aria-current={isActive ? "page" : undefined}
+                      className={`lg-nav-item relative z-[1] w-full rounded-[9px] px-2.5 py-[7px] text-[13px] flex items-center gap-2.5 cursor-pointer ${
+                        isActive ? "text-white font-medium" : "text-[#E5E5EA]"
                       }`}
                     >
                       <Icon
                         className={`w-[16px] h-[16px] shrink-0 ${
-                          isActive ? "text-white" : "text-[#0A84FF]"
+                          isActive ? "text-white lg-icon-pop" : "text-[#0A84FF]"
                         }`}
                       />
                       <span className="truncate flex-1 text-left">{label}</span>
@@ -1173,15 +1182,15 @@ export default function ResultsPage({
                       type="button"
                       onClick={() => setSidebarFilter(id)}
                       data-lg-key={id}
-                      className={`relative z-[1] w-full rounded-[9px] px-2.5 py-[7px] text-[13px] flex items-center gap-2.5 transition-colors duration-200 cursor-pointer ${
-                        isActive
-                          ? "text-white font-medium"
-                          : "text-[#E5E5EA] hover:bg-white/[0.06]"
+                      data-lg-hover
+                      aria-current={isActive ? "page" : undefined}
+                      className={`lg-nav-item relative z-[1] w-full rounded-[9px] px-2.5 py-[7px] text-[13px] flex items-center gap-2.5 cursor-pointer ${
+                        isActive ? "text-white font-medium" : "text-[#E5E5EA]"
                       }`}
                     >
                       <Icon
                         className={`w-[16px] h-[16px] shrink-0 ${
-                          isActive ? "text-white" : "text-[#0A84FF]"
+                          isActive ? "text-white lg-icon-pop" : "text-[#0A84FF]"
                         }`}
                       />
                       <span className="truncate flex-1 text-left">{label}</span>
@@ -1203,11 +1212,13 @@ export default function ResultsPage({
                   {t.results.secStorage}
                 </p>
 
-                <div className="space-y-0.5">
+                <div className="relative space-y-0.5">
+                  <LiquidHoverLens className="rounded-[9px]" />
                   <button
                     type="button"
                     onClick={onBackHome}
-                    className="w-full rounded-[8px] px-2.5 py-[6px] text-[13px] text-[#E5E5EA] hover:bg-white/[0.06] flex items-center gap-2.5 transition-colors cursor-pointer text-left"
+                    data-lg-hover
+                    className="lg-nav-item relative z-[1] w-full rounded-[9px] px-2.5 py-[6px] text-[13px] text-[#E5E5EA] flex items-center gap-2.5 cursor-pointer text-left"
                   >
                     <IconFolder className="w-[16px] h-[16px] text-[#0A84FF] shrink-0" />
                     <span className="truncate">{t.results.btnChangeFolder}</span>
@@ -1216,7 +1227,8 @@ export default function ResultsPage({
                   <button
                     type="button"
                     onClick={onRunAiCluster}
-                    className="w-full rounded-[8px] px-2.5 py-[6px] text-[13px] text-[#E5E5EA] hover:bg-white/[0.06] flex items-center gap-2.5 transition-colors cursor-pointer text-left"
+                    data-lg-hover
+                    className="lg-nav-item relative z-[1] w-full rounded-[9px] px-2.5 py-[6px] text-[13px] text-[#E5E5EA] flex items-center gap-2.5 cursor-pointer text-left"
                   >
                     <IconSparkles className="w-[16px] h-[16px] text-[#0A84FF] shrink-0" />
                     <span className="truncate">{t.results.btnFindSimilars}</span>
@@ -1228,9 +1240,9 @@ export default function ResultsPage({
                     {t.results.selectedLabel} {formatBytes(totalSelectedBytes)} /{" "}
                     {formatBytes(totalAllBytes)}
                   </p>
-                  <div className="mt-1.5 w-full h-[3px] rounded-full bg-white/[0.12] overflow-hidden">
+                  <div className="mt-1.5 w-full h-[4px] rounded-full bg-black/30 shadow-[inset_0_0.5px_1px_rgba(0,0,0,0.5)] overflow-hidden">
                     <div
-                      className="h-full bg-[#FFD60A] transition-all duration-300 rounded-full"
+                      className="lg-meter h-full rounded-full"
                       style={{ width: `${storageFillPercent}%` }}
                     />
                   </div>
