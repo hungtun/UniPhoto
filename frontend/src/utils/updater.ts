@@ -3,7 +3,7 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { isWindowsPlatform } from "./platform";
 
 export const GITHUB_REPO = "hungtun/UniPhoto";
-export const FALLBACK_APP_VERSION = "0.3.0";
+export const FALLBACK_APP_VERSION = "0.3.1";
 
 const LATEST_RELEASE_API_URL = `https://api.github.com/repos/${GITHUB_REPO}/releases/latest`;
 const FALLBACK_RELEASES_PAGE_URL = `https://github.com/${GITHUB_REPO}/releases/latest`;
