@@ -7,6 +7,8 @@ use std::sync::Mutex;
 use std::time::Duration;
 use tauri::Manager;
 
+mod updater;
+
 struct BackendState {
     port: u16,
     child: Mutex<Option<Child>>,
@@ -167,7 +169,11 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
-        .invoke_handler(tauri::generate_handler![get_backend_url, get_platform])
+        .invoke_handler(tauri::generate_handler![
+            get_backend_url,
+            get_platform,
+            updater::install_update
+        ])
         .setup(|app| {
             if let Some(icon) = app.default_window_icon().cloned() {
                 if let Some(window) = app.get_webview_window("main") {

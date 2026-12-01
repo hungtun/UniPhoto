@@ -1715,7 +1715,7 @@ class TestUniPhotoPipeline(unittest.TestCase):
         self.assertTrue(bump_script.is_file(), f"Missing {bump_script}")
         self.assertTrue(os.access(bump_script, os.X_OK), "bump_version.py should be executable")
 
-        # 1) Live repository version sync check must pass across all 6 files
+        # 1) Live repository version sync check must pass across all 8 files
         live_version = Settings().VERSION
         live_check = subprocess.run(
             [sys.executable, str(bump_script), "--check"],
@@ -1730,7 +1730,7 @@ class TestUniPhotoPipeline(unittest.TestCase):
             f"Expected live repo version check to exit 0, got stderr={live_check.stderr}",
         )
         self.assertIn(live_version, live_check.stdout)
-        self.assertIn("All 6 version files are in sync", live_check.stdout)
+        self.assertIn("All 8 version files are in sync", live_check.stdout)
 
         # 2) build_macos_app.sh must read version dynamically from tauri.conf.json & create .zip via ditto
         macos_sh_text = macos_build_script.read_text(encoding="utf-8")
@@ -1758,6 +1758,8 @@ class TestUniPhotoPipeline(unittest.TestCase):
             "frontend/src-tauri/tauri.conf.json",
             "frontend/src/utils/updater.ts",
             "website/script.js",
+            "website/index.html",
+            "website/latest.json",
         )
         with tempfile.TemporaryDirectory(prefix="uniphoto_bump_test_") as tmp_dir:
             tmp_root = Path(tmp_dir)
@@ -1853,6 +1855,37 @@ class TestUniPhotoPipeline(unittest.TestCase):
             self.assertIn("UniPhoto_0.2.5_x64-setup.exe", site_js_after)
             if live_version != "0.2.5":
                 self.assertNotIn(live_version, site_js_after)
+
+            # Landing page static fallbacks follow the bump too
+            index_after = (tmp_root / "website/index.html").read_text(encoding="utf-8")
+            self.assertIn("UniPhoto_0.2.5_aarch64.dmg", index_after)
+            self.assertIn("UniPhoto_0.2.5_x64-setup.exe", index_after)
+            self.assertIn("data-release-version>v0.2.5<", index_after)
+            if live_version != "0.2.5":
+                self.assertNotIn(f"UniPhoto_{live_version}_", index_after)
+
+            # Rate-limit-free release manifest used by the in-app updater
+            manifest = json.loads(
+                (tmp_root / "website/latest.json").read_text(encoding="utf-8")
+            )
+            self.assertEqual(manifest["version"], "0.2.5")
+            self.assertEqual(manifest["tag_name"], "v0.2.5")
+            asset_names = {a["name"] for a in manifest["assets"]}
+            self.assertEqual(
+                asset_names,
+                {
+                    "UniPhoto_0.2.5_aarch64.dmg",
+                    "UniPhoto_0.2.5_aarch64.zip",
+                    "UniPhoto_0.2.5_x64-setup.exe",
+                    "UniPhoto_0.2.5_x64_en-US.msi",
+                },
+            )
+            for asset in manifest["assets"]:
+                self.assertEqual(
+                    asset["browser_download_url"],
+                    "https://github.com/hungtun/UniPhoto/releases/download/v0.2.5/"
+                    + asset["name"],
+                )
 
             # Verify --check passes on bumped directory
             tmp_check = subprocess.run(

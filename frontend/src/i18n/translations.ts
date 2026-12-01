@@ -402,18 +402,35 @@ function createViTranslations(isWindows: boolean) {
       releaseNotesLabel: "Điểm mới trong phiên bản này",
       defaultNotes:
         "Bản cập nhật mới cải thiện hiệu năng xử lý ảnh, độ ổn định và trải nghiệm sử dụng.",
-      safeUpgradeHint: isWindows
-        ? "Cài đè trực tiếp lên bản cũ — giữ nguyên 100% lịch sử quét và cài đặt trong AppData."
-        : "Kéo đè vào Applications — giữ nguyên 100% lịch sử quét và cài đặt trong Application Support.",
       macGatekeeperHint:
         "Nếu macOS hỏi xác minh lần đầu mở bản mới, chạy trong Terminal:",
       btnViewReleasePage: "Xem trên GitHub",
       btnLater: "Để sau",
       btnDownload: "Tải bản cập nhật",
+      btnInstallNow: "Cập nhật ngay",
+      btnRetry: "Thử lại",
+      btnClose: "Đóng",
+      btnManualDownload: "Tải thủ công",
+      autoInstallHint: isWindows
+        ? "UniPhoto sẽ tự tải và mở bộ cài đặt, rồi đóng để hoàn tất. Lịch sử quét và cài đặt được giữ nguyên."
+        : "UniPhoto sẽ tự tải, cài đặt và mở lại. Lịch sử quét và cài đặt được giữ nguyên.",
+      downloadingLabel: "Đang tải bản cập nhật…",
+      installingLabel: "Đang cài đặt…",
+      restartingLabel: "Đã cài xong. UniPhoto đang khởi động lại…",
+      installerLaunchedLabel: "Đã mở bộ cài đặt. UniPhoto sẽ đóng để bộ cài hoàn tất.",
+      openedManuallyLabel:
+        "Không thể tự thay ứng dụng ở vị trí hiện tại. Đã mở bộ cài — hãy kéo UniPhoto vào thư mục Applications.",
+      installFailed: "Không thể tự cập nhật. Bạn có thể thử lại hoặc tải thủ công.",
       toastUpToDate: (version: string) =>
         `Bạn đang dùng phiên bản mới nhất (v${stripLeadingV(version)})`,
-      toastCheckFailed:
-        "Không thể kiểm tra cập nhật lúc này. Vui lòng kiểm tra kết nối mạng và thử lại sau.",
+      toastCheckOffline:
+        "Không có kết nối mạng. Vui lòng kiểm tra Internet rồi thử lại.",
+      toastCheckRateLimited: (minutes: number | null) =>
+        minutes
+          ? `GitHub đang tạm giới hạn lượt kiểm tra từ mạng của bạn. Thử lại sau khoảng ${minutes} phút.`
+          : "GitHub đang tạm giới hạn lượt kiểm tra từ mạng của bạn. Vui lòng thử lại sau.",
+      toastCheckUnavailable:
+        "Máy chủ cập nhật tạm thời không phản hồi. Vui lòng thử lại sau.",
     },
     tutorial: {
       btnOpenTutorial: "Hướng dẫn",
@@ -892,18 +909,35 @@ function createEnTranslations(isWindows: boolean): Translations {
       releaseNotesLabel: "What’s New",
       defaultNotes:
         "This update includes performance improvements, stability fixes, and UI refinements.",
-      safeUpgradeHint: isWindows
-        ? "Install directly over the current version — 100% of your scan history and settings in AppData are preserved."
-        : "Replace the existing app in Applications — 100% of your scan history and settings in Application Support are preserved.",
       macGatekeeperHint:
         "If macOS Gatekeeper prompts on first launch, run in Terminal:",
       btnViewReleasePage: "Release Page",
       btnLater: "Later",
       btnDownload: "Download Update",
+      btnInstallNow: "Update Now",
+      btnRetry: "Try Again",
+      btnClose: "Close",
+      btnManualDownload: "Download manually",
+      autoInstallHint: isWindows
+        ? "UniPhoto will download and open the installer, then close so it can finish. Your scan history and settings are kept."
+        : "UniPhoto will download, install and relaunch itself. Your scan history and settings are kept.",
+      downloadingLabel: "Downloading update…",
+      installingLabel: "Installing…",
+      restartingLabel: "Installed. UniPhoto is restarting…",
+      installerLaunchedLabel: "The installer is open. UniPhoto will close so it can finish.",
+      openedManuallyLabel:
+        "UniPhoto can’t replace itself in its current location. The installer is open — drag UniPhoto into Applications.",
+      installFailed: "The update couldn’t be installed automatically. Try again or download it manually.",
       toastUpToDate: (version: string) =>
         `You’re on the latest version (v${stripLeadingV(version)})`,
-      toastCheckFailed:
-        "Unable to check for updates right now. Please check your connection and try again.",
+      toastCheckOffline:
+        "You’re offline. Check your Internet connection and try again.",
+      toastCheckRateLimited: (minutes: number | null) =>
+        minutes
+          ? `GitHub is temporarily limiting update checks from your network. Try again in about ${minutes} min.`
+          : "GitHub is temporarily limiting update checks from your network. Please try again later.",
+      toastCheckUnavailable:
+        "The update server isn’t responding right now. Please try again later.",
     },
     tutorial: {
       btnOpenTutorial: "Guide",

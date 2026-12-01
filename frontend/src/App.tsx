@@ -37,6 +37,7 @@ import UpdateModal from "./components/UpdateModal";
 import { IconWarning } from "./components/MacIcons";
 import {
   FALLBACK_APP_VERSION,
+  UpdateCheckErrorReason,
   UpdateInfo,
   checkForAppUpdate,
   resolveCurrentAppVersion,
@@ -55,7 +56,13 @@ type ToastState =
   | { id: number; tone: "success"; kind: "bin_emptied"; count: number; bytes: number }
   | { id: number; tone: "success"; kind: "aesthetic"; count: number }
   | { id: number; tone: "success"; kind: "update_up_to_date"; version: string }
-  | { id: number; tone: "warning"; kind: "update_check_failed" }
+  | {
+      id: number;
+      tone: "warning";
+      kind: "update_check_failed";
+      reason: UpdateCheckErrorReason;
+      retryAfterMinutes: number | null;
+    }
   | { id: number; tone: "warning"; kind: "no_selection" }
   | { id: number; tone: "warning"; kind: "cancelled" }
   | {
@@ -247,7 +254,11 @@ export default function App() {
       case "update_up_to_date":
         return t.update.toastUpToDate(toast.version);
       case "update_check_failed":
-        return t.update.toastCheckFailed;
+        return toast.reason === "offline"
+          ? t.update.toastCheckOffline
+          : toast.reason === "rate_limited"
+          ? t.update.toastCheckRateLimited(toast.retryAfterMinutes)
+          : t.update.toastCheckUnavailable;
       case "no_selection":
         return t.app.alertNoSelection;
       case "cancelled":
@@ -565,6 +576,8 @@ export default function App() {
           id: toastSeqRef.current,
           tone: "warning",
           kind: "update_check_failed",
+          reason: res.errorReason ?? "unavailable",
+          retryAfterMinutes: res.retryAfterMinutes ?? null,
         });
       }
     } finally {

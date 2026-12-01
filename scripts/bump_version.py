@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Synchronize and verify UniPhoto semantic versions across all 6 release-bearing files.
+"""Synchronize and verify UniPhoto semantic versions across all release-bearing files.
 
 Usage:
   .venv/bin/python scripts/bump_version.py --check [--root <dir>]
@@ -26,6 +26,17 @@ VERSIONED_REL_PATHS: tuple[str, ...] = (
     "frontend/src-tauri/tauri.conf.json",
     "frontend/src/utils/updater.ts",
     "website/script.js",
+    "website/index.html",
+    "website/latest.json",
+)
+
+GITHUB_REPO = "hungtun/UniPhoto"
+# Asset names produced by .github/workflows/build-windows.yml for each tag.
+RELEASE_ASSET_TEMPLATES: tuple[str, ...] = (
+    "UniPhoto_{v}_aarch64.dmg",
+    "UniPhoto_{v}_aarch64.zip",
+    "UniPhoto_{v}_x64-setup.exe",
+    "UniPhoto_{v}_x64_en-US.msi",
 )
 
 
@@ -249,8 +260,77 @@ def _update_website_script_version(content: str, new_version: str) -> str:
     )
 
 
+def _extract_website_index_version(content: str) -> str:
+    """Static fallbacks in index.html: download links + visible version labels."""
+    asset_versions = set(re.findall(r"UniPhoto_([0-9][^\"/\s_]*)_(?:aarch64|x64)", content))
+    label_versions = set(re.findall(r"data-release-version>v([^<]+)<", content))
+    if not asset_versions or not label_versions:
+        raise VersionSyncError(
+            "website/index.html: missing fallback download links or data-release-version labels"
+        )
+    found = asset_versions | label_versions
+    if len(found) != 1:
+        raise VersionSyncError(
+            f"website/index.html: mixed versions in fallback links/labels ({', '.join(sorted(found))})"
+        )
+    return found.pop()
+
+
+def _update_website_index_version(content: str, new_version: str) -> str:
+    _extract_website_index_version(content)
+    updated, n_assets = re.subn(
+        r"(UniPhoto_)[0-9][^\"/\s_]*(_(?:aarch64|x64))", rf"\g<1>{new_version}\g<2>", content
+    )
+    updated, n_labels = re.subn(
+        r"(data-release-version>v)[^<]+(<)", rf"\g<1>{new_version}\g<2>", updated
+    )
+    if n_assets < 1 or n_labels < 1:
+        raise VersionSyncError("website/index.html: failed to update fallback links/labels")
+    return updated
+
+
+def render_latest_json(version: str) -> str:
+    """Release manifest served at https://uniphoto.vercel.app/latest.json.
+
+    The in-app updater falls back to it when the GitHub API is rate-limited
+    (60 unauthenticated requests/hour per IP, easily exhausted behind shared
+    or carrier-grade NAT). Shape mirrors GitHub's release payload so the app
+    parses both the same way.
+    """
+    tag = f"v{version}"
+    payload = {
+        "version": version,
+        "tag_name": tag,
+        "html_url": f"https://github.com/{GITHUB_REPO}/releases/tag/{tag}",
+        "assets": [
+            {
+                "name": tpl.format(v=version),
+                "browser_download_url": (
+                    f"https://github.com/{GITHUB_REPO}/releases/download/{tag}/"
+                    + tpl.format(v=version)
+                ),
+            }
+            for tpl in RELEASE_ASSET_TEMPLATES
+        ],
+    }
+    return json.dumps(payload, indent=2, ensure_ascii=False) + "\n"
+
+
+def _extract_latest_json_version(content: str) -> str:
+    version = _extract_json_version(content, "website/latest.json")
+    if content != render_latest_json(version):
+        raise VersionSyncError(
+            "website/latest.json: tag/asset URLs do not match its version (regenerate with bump_version.py)"
+        )
+    return version
+
+
+def _update_latest_json_version(_content: str, new_version: str) -> str:
+    return render_latest_json(new_version)
+
+
 def read_all_versions(root: Path) -> tuple[dict[str, str], list[str]]:
-    """Read versions from all 6 files under `root`, returning `(versions_by_rel_path, errors)`."""
+    """Read versions from all version-bearing files under `root`, returning `(versions_by_rel_path, errors)`."""
     versions: dict[str, str] = {}
     errors: list[str] = []
 
@@ -267,6 +347,8 @@ def read_all_versions(root: Path) -> tuple[dict[str, str], list[str]]:
         ),
         ("frontend/src/utils/updater.ts", _extract_updater_ts_version),
         ("website/script.js", _extract_website_script_version),
+        ("website/index.html", _extract_website_index_version),
+        ("website/latest.json", _extract_latest_json_version),
     )
 
     for rel_path, extractor in extractors:
@@ -283,7 +365,7 @@ def read_all_versions(root: Path) -> tuple[dict[str, str], list[str]]:
 
 
 def check_sync(root: Path, expected_version: str | None = None) -> tuple[bool, str]:
-    """Verify that all 6 files under `root` match the exact same MAJOR.MINOR.PATCH version."""
+    """Verify that all version-bearing files under `root` match the exact same MAJOR.MINOR.PATCH version."""
     versions, errors = read_all_versions(root)
     if errors:
         msg = "Version check failed:\n" + "\n".join(f"  - {err}" for err in errors)
@@ -350,7 +432,7 @@ def _atomic_write_files(root: Path, updates: dict[str, str]) -> None:
 
 
 def bump_all_versions(root: Path, raw_version: str) -> str:
-    """Validate `raw_version` and atomically update all 6 version-bearing files under `root`."""
+    """Validate `raw_version` and atomically update all version-bearing files under `root`."""
     new_version = normalize_semver(raw_version)
 
     updaters = (
@@ -368,6 +450,8 @@ def bump_all_versions(root: Path, raw_version: str) -> str:
         ),
         ("frontend/src/utils/updater.ts", _update_updater_ts_version),
         ("website/script.js", _update_website_script_version),
+        ("website/index.html", _update_website_index_version),
+        ("website/latest.json", _update_latest_json_version),
     )
 
     prepared_updates: dict[str, str] = {}
@@ -385,7 +469,7 @@ def bump_all_versions(root: Path, raw_version: str) -> str:
 
 def build_arg_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="Check or atomically bump UniPhoto's version across all 6 version-bearing files."
+        description="Check or atomically bump UniPhoto's version across all version-bearing files."
     )
     parser.add_argument(
         "new_version",
@@ -395,7 +479,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--check",
         action="store_true",
-        help="Verify that all 6 version-bearing files match the exact same version.",
+        help="Verify that all version-bearing files match the exact same version.",
     )
     parser.add_argument(
         "--root",
@@ -437,7 +521,10 @@ def main(argv: list[str] | None = None) -> int:
     print(f"Next steps to publish UniPhoto v{new_version}:")
     print(f'  1. git add -A && git commit -m "chore: release v{new_version}"')
     print(f"  2. git tag v{new_version} && git push origin main v{new_version}")
-    print("  3. npx vercel --prod website")
+    print(
+        "  3. After the GitHub Actions release has attached all installers "
+        "(website/latest.json points at them): npx vercel --prod website"
+    )
     return 0
 
 
