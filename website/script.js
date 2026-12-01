@@ -32,7 +32,7 @@ const SITE_CONFIG = {
       nav: { download: "Tải về" },
       hero: {
         title: "Dọn sạch ảnh trùng trên Mac & Windows.",
-        subtitle: "Lọc ảnh trùng, gom loạt chụp liên tiếp và chọn tấm sắc nét nhất.",
+        subtitle: "Lọc ảnh trùng, ảnh mờ, ảnh chụp màn hình và giữ lại tấm sắc nét nhất.",
         ctaDmg: "Tải cho macOS",
         ctaWin: "Tải cho Windows",
         zipLink: "macOS .zip",
@@ -44,29 +44,48 @@ const SITE_CONFIG = {
         secLibrary: "Danh mục",
         navDuplicates: "Ảnh trùng lặp",
         navSimilars: "Ảnh tương tự",
+        navBlurry: "Ảnh mờ",
+        navScreenshots: "Ảnh chụp màn hình",
+        navLarge: "Video & file nặng",
         navSelected: "Đã chọn",
+        navBin: "Thùng chờ",
+        btnRestore: "Khôi phục",
+        resetDemo: "Làm mới demo",
         secStorage: "Lưu trữ",
         statusReady: "UniPhoto • Sẵn sàng",
         searchPlaceholder: "Tìm kiếm",
         viewSingle: "Xem lớn",
         viewCompare: "So sánh",
+        viewGrid: "Lưới",
         btnAiScored: "Điểm AI",
       },
       mockupDynamic: {
         recommendedKeepLargest: "✓ Giữ bản lớn nhất",
         keepShort: "Giữ",
-        selectedForTrash: "Chọn dọn",
+        selectedForTrash: "Chọn bỏ",
         keepingClickToSelect: "Đang giữ",
+        inBin: "Trong Thùng chờ",
+        screenshotTag: "Ảnh chụp màn hình",
+        largeTag: "File nặng",
+        itemsUnit: "mục",
         techLabel: "Độ nét",
         compBarLabel: "Bố cục",
         faceBarLabel: "Khuôn mặt",
         groupsUnit: "nhóm",
         photosUnit: "ảnh",
-        moveToTrashPrefix: "Chuyển vào Thùng rác",
+        moveToBinPrefix: "Chuyển vào Thùng chờ",
+        emptyBinPrefix: "Dọn sạch Thùng chờ",
         footerTotalPrefix: "Tổng",
         emptySelected: "Chưa chọn ảnh nào.",
-        toastTrashDemo: "Đã chuyển vào Thùng rác macOS (có thể hoàn tác Put Back).",
+        emptyBin: "Thùng chờ trống — mục bạn bỏ sẽ nằm đây để xem lại.",
+        emptyTab: "Không còn mục nào ở đây.",
+        toastBinned: (n, mb) => `Đã chuyển ${n} mục (${mb}) vào Thùng chờ.`,
+        toastEmptied: (n, mb) => `Đã chuyển ${n} mục (${mb}) vào Thùng rác hệ thống.`,
+        toastRestored: (n) => `Đã khôi phục ${n} mục.`,
+        toastReset: "Đã làm mới dữ liệu demo.",
+        toastNothing: "Chưa chọn mục nào.",
         toastAutoSelected: "Đã chọn ảnh thừa, giữ lại 1 tấm tốt nhất mỗi nhóm.",
+        toastAutoSelectedFlat: "Đã chọn tất cả mục trong danh mục này.",
         toastAiInfo: "AI chấm mắt mở, độ nét và góc máy cho Ảnh tương tự.",
         tags: {
           eyes_open_sharp: "Mắt mở nét",
@@ -79,14 +98,18 @@ const SITE_CONFIG = {
         },
       },
       features: {
-        c1Title: "Giao diện Desktop gốc",
-        c1Desc: "Ba cột trực quan, phím tắt nhanh và kéo-thả thư mục.",
+        c1Title: "Giao diện Liquid Glass",
+        c1Desc: "Kính lỏng mượt mà, phím tắt nhanh và kéo-thả thư mục.",
         c2Title: "Lọc trùng tức thì",
         c2Desc: "Tự động giữ lại file gốc có dung lượng lớn nhất.",
         c3Title: "AI chọn ảnh đẹp",
         c3Desc: "Phát hiện mắt nhắm, mặt mờ và góc máy bị nghiêng.",
-        c4Title: "An toàn & Offline",
-        c4Desc: "Chuyển vào Thùng rác hệ thống, không tải ảnh lên mạng.",
+        c4Title: "Ảnh mờ, chụp màn hình & video",
+        c4Desc: "Tự phân loại riêng từng nhóm để dọn nhanh trong vài giây.",
+        c5Title: "Tổng quan thư viện",
+        c5Desc: "Vòng dung lượng có thể dọn, lịch sử dọn dẹp và mọi danh mục.",
+        c6Title: "Thùng chờ an toàn & Offline",
+        c6Desc: "Xem lại, khôi phục trước khi chuyển vào Thùng rác. Không tải ảnh lên mạng.",
       },
       install: {
         title: "Mở lần đầu trên macOS",
@@ -104,7 +127,7 @@ const SITE_CONFIG = {
       nav: { download: "Download" },
       hero: {
         title: "Clean duplicate photos on Mac & Windows.",
-        subtitle: "Find exact duplicates, group burst shots, and keep your sharpest frame.",
+        subtitle: "Find duplicates, blurry shots and screenshots, and keep your sharpest frame.",
         ctaDmg: "Download for macOS",
         ctaWin: "Download for Windows",
         zipLink: "macOS .zip",
@@ -116,29 +139,48 @@ const SITE_CONFIG = {
         secLibrary: "Library",
         navDuplicates: "Duplicates",
         navSimilars: "Similar Photos",
+        navBlurry: "Blurry",
+        navScreenshots: "Screenshots",
+        navLarge: "Videos & Large Files",
         navSelected: "Selected",
+        navBin: "Bin",
+        btnRestore: "Restore",
+        resetDemo: "Reset demo",
         secStorage: "Storage",
         statusReady: "UniPhoto • Ready",
         searchPlaceholder: "Search",
         viewSingle: "Large View",
         viewCompare: "Compare",
+        viewGrid: "Grid",
         btnAiScored: "AI Score",
       },
       mockupDynamic: {
         recommendedKeepLargest: "✓ Keep largest",
         keepShort: "Keep",
-        selectedForTrash: "Move to Trash",
+        selectedForTrash: "Marked for Bin",
         keepingClickToSelect: "Keeping",
+        inBin: "In Bin",
+        screenshotTag: "Screenshot",
+        largeTag: "Large file",
+        itemsUnit: "items",
         techLabel: "Sharpness",
         compBarLabel: "Framing",
         faceBarLabel: "Face",
         groupsUnit: "groups",
         photosUnit: "photos",
-        moveToTrashPrefix: "Move to Trash",
+        moveToBinPrefix: "Move to Bin",
+        emptyBinPrefix: "Empty Bin",
         footerTotalPrefix: "Total",
         emptySelected: "No photos selected.",
-        toastTrashDemo: "Moved to macOS Trash (restorable via Put Back).",
+        emptyBin: "Bin is empty — items you remove wait here for review.",
+        emptyTab: "Nothing left here.",
+        toastBinned: (n, mb) => `Moved ${n} items (${mb}) to the Bin.`,
+        toastEmptied: (n, mb) => `Moved ${n} items (${mb}) to the system Trash.`,
+        toastRestored: (n) => `Restored ${n} items.`,
+        toastReset: "Demo data reset.",
+        toastNothing: "Nothing selected.",
         toastAutoSelected: "Selected extras, keeping the best shot per group.",
+        toastAutoSelectedFlat: "Selected every item in this category.",
         toastAiInfo: "AI scores open eyes, sharpness, and horizon on Similar Photos.",
         tags: {
           eyes_open_sharp: "Sharp eyes",
@@ -151,14 +193,18 @@ const SITE_CONFIG = {
         },
       },
       features: {
-        c1Title: "Native Desktop UI",
-        c1Desc: "Clean split-view, keyboard shortcuts, and folder drag & drop.",
+        c1Title: "Liquid Glass UI",
+        c1Desc: "Fluid glass interface, keyboard shortcuts, and folder drag & drop.",
         c2Title: "Instant Duplicates",
         c2Desc: "Automatically keeps the largest original file.",
         c3Title: "Smart Burst AI",
         c3Desc: "Spots closed eyes, blurry faces, and tilted horizons.",
-        c4Title: "Safe & 100% Offline",
-        c4Desc: "Moves to Trash / Recycle Bin. 100% local.",
+        c4Title: "Blurry, Screenshots & Videos",
+        c4Desc: "Sorted into their own views so you can clear them in seconds.",
+        c5Title: "Library Overview",
+        c5Desc: "Reclaimable-space ring, cleanup history, and every category at a glance.",
+        c6Title: "Safe Bin & 100% Offline",
+        c6Desc: "Review and restore before anything hits the Trash. Nothing leaves your device.",
       },
       install: {
         title: "First launch on macOS",
@@ -203,6 +249,10 @@ const SITE_CONFIG = {
         const blur = sceneKey === "coffee_blur" ? 'filter="url(#mbFilter)"' : "";
         return `<svg viewBox="0 0 400 250" xmlns="http://www.w3.org/2000/svg"><defs><filter id="mbFilter"><feGaussianBlur stdDeviation="3.4 0.9"/></filter></defs><rect width="400" height="250" fill="#1C1917"/><g ${blur}><rect x="30" y="24" width="145" height="165" rx="8" fill="#44403C" opacity="0.6"/><circle cx="315" cy="64" r="22" fill="#FBBF24" opacity="0.35"/><path d="M138 250 C145 190 255 190 262 250 Z" fill="#0D9488"/><circle cx="200" cy="112" r="34" fill="#FED7AA"/><path d="M165 104 C168 70 232 70 235 104 Z" fill="#292524"/><circle cx="187" cy="111" r="3.3" fill="#1C1917"/><circle cx="213" cy="111" r="3.3" fill="#1C1917"/><path d="M192 126 Q200 132 208 126" fill="none" stroke="#9A3412" stroke-width="2.2" stroke-linecap="round"/></g></svg>`;
       }
+      case "screenshot_app":
+        return `<svg viewBox="0 0 400 250" xmlns="http://www.w3.org/2000/svg"><rect width="400" height="250" fill="#1C1C1E"/><rect width="400" height="26" fill="#2C2C2E"/><circle cx="16" cy="13" r="4.5" fill="#FF5F57"/><circle cx="30" cy="13" r="4.5" fill="#FEBC2E"/><circle cx="44" cy="13" r="4.5" fill="#28C840"/><rect x="0" y="26" width="92" height="224" fill="#232326"/><rect x="10" y="40" width="72" height="12" rx="6" fill="#0A84FF"/><rect x="10" y="60" width="62" height="8" rx="4" fill="#48484A"/><rect x="10" y="76" width="66" height="8" rx="4" fill="#48484A"/><rect x="10" y="92" width="54" height="8" rx="4" fill="#48484A"/><rect x="106" y="40" width="132" height="84" rx="10" fill="#2C2C2E"/><rect x="252" y="40" width="134" height="84" rx="10" fill="#2C2C2E"/><rect x="106" y="136" width="132" height="84" rx="10" fill="#2C2C2E"/><rect x="252" y="136" width="134" height="84" rx="10" fill="#2C2C2E"/><rect x="118" y="52" width="22" height="22" rx="6" fill="#0A84FF"/><rect x="264" y="52" width="22" height="22" rx="6" fill="#30D158"/><rect x="118" y="148" width="22" height="22" rx="6" fill="#FF9F0A"/><rect x="264" y="148" width="22" height="22" rx="6" fill="#BF5AF2"/><rect x="118" y="86" width="100" height="7" rx="3.5" fill="#E5E5EA"/><rect x="264" y="86" width="100" height="7" rx="3.5" fill="#E5E5EA"/><rect x="118" y="182" width="100" height="7" rx="3.5" fill="#E5E5EA"/><rect x="264" y="182" width="100" height="7" rx="3.5" fill="#E5E5EA"/><rect x="118" y="100" width="70" height="6" rx="3" fill="#636366"/><rect x="264" y="100" width="70" height="6" rx="3" fill="#636366"/></svg>`;
+      case "screenshot_chat":
+        return `<svg viewBox="0 0 400 250" xmlns="http://www.w3.org/2000/svg"><rect width="400" height="250" fill="#000"/><rect x="130" y="0" width="140" height="250" fill="#111113"/><rect x="130" y="0" width="140" height="30" fill="#1C1C1E"/><circle cx="200" cy="15" r="7" fill="#64D2FF"/><rect x="140" y="44" width="78" height="22" rx="11" fill="#2C2C2E"/><rect x="182" y="74" width="78" height="22" rx="11" fill="#0A84FF"/><rect x="140" y="104" width="96" height="34" rx="12" fill="#2C2C2E"/><rect x="168" y="146" width="92" height="22" rx="11" fill="#0A84FF"/><rect x="140" y="176" width="64" height="22" rx="11" fill="#2C2C2E"/><rect x="140" y="222" width="120" height="18" rx="9" fill="#1C1C1E" stroke="#3A3A3C"/></svg>`;
       default:
         return `<svg viewBox="0 0 400 250" xmlns="http://www.w3.org/2000/svg"><rect width="400" height="250" fill="#18181B"/></svg>`;
     }
@@ -258,6 +308,31 @@ const SITE_CONFIG = {
     ];
   }
 
+  function createInitialFlat() {
+    const mk = (tab, items) => items.map((it, i) => ({ selected: false, order: i, ...it, tab }));
+    return {
+      blurry: mk("blurry", [
+        { id: "b-1", name: "IMG_6610_Shake.JPG", sizeMb: 5.4, dims: "4032 × 3024", scene: "halong", fx: "blur", blurScore: 18.6 },
+        { id: "b-2", name: "IMG_6702_NightWalk.HEIC", sizeMb: 4.1, dims: "4032 × 3024", scene: "hoian", fx: "blur", blurScore: 24.3 },
+        { id: "b-3", name: "IMG_6815_Motion.HEIC", sizeMb: 3.6, dims: "4032 × 3024", scene: "coffee_blur", blurScore: 31.9 },
+      ]),
+      screenshots: mk("screenshots", [
+        { id: "sc-1", name: "Screenshot 2026-11-30 at 10.00.png", sizeMb: 1.2, dims: "2880 × 1800", scene: "screenshot_app" },
+        { id: "sc-2", name: "IMG_7120_Chat.PNG", sizeMb: 0.8, dims: "1179 × 2556", scene: "screenshot_chat" },
+      ]),
+      large: mk("large", [
+        { id: "l-1", name: "VID_2026_CauVang_4K.MOV", sizeMb: 412.6, dims: "3840 × 2160", scene: "bridge", video: true, duration: "2:14" },
+        { id: "l-2", name: "VID_2026_HoangHon.MP4", sizeMb: 186.3, dims: "1920 × 1080", scene: "sailboat_good", video: true, duration: "0:48" },
+        { id: "l-3", name: "DSC_1190_ProRAW.DNG", sizeMb: 74.9, dims: "8064 × 6048", scene: "halong" },
+      ]),
+    };
+  }
+
+  function withOrder(groups) {
+    groups.forEach((g) => g.photos.forEach((p, i) => { p.order = i; }));
+    return groups;
+  }
+
   let currentLang = "vi";
   try {
     const saved = localStorage.getItem(LANG_STORAGE_KEY);
@@ -269,7 +344,10 @@ const SITE_CONFIG = {
     viewMode: "single",
     activeGroupId: "dup-1",
     activePhotoId: "d1-p1",
-    groups: createInitialGroups(),
+    groups: withOrder(createInitialGroups()),
+    flat: createInitialFlat(),
+    bin: [],
+    activeItem: {},
     toastTimer: null,
   };
 
@@ -296,14 +374,38 @@ const SITE_CONFIG = {
       const val = getNested(dict, el.getAttribute("data-i18n-content"));
       if (typeof val === "string") el.setAttribute("content", val);
     });
+    document.querySelectorAll("[data-i18n-title]").forEach((el) => {
+      const val = getNested(dict, el.getAttribute("data-i18n-title"));
+      if (typeof val === "string") el.setAttribute("title", val);
+    });
     renderDownloadCount();
     renderMockup();
   }
 
+  const FLAT_TABS = ["blurry", "screenshots", "large", "bin"];
+  const isFlatTab = (tab) => FLAT_TABS.includes(tab);
+  const sumMb = (arr) => arr.reduce((s, p) => s + p.sizeMb, 0);
+  const CHECK_SVG = `<svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="#FFF" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`;
+  const playSvg = (size) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.2v13.6L19 12z"/></svg>`;
+  const ICON_BIN = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13h4l1.5 2.5h5L16 13h4"/><path d="M5.5 6.5 4 13v4.5A1.5 1.5 0 0 0 5.5 19h13a1.5 1.5 0 0 0 1.5-1.5V13l-1.5-6.5A1.5 1.5 0 0 0 17 5.5H7a1.5 1.5 0 0 0-1.5 1Z"/></svg>`;
+  const ICON_TRASH = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>`;
+
+  // Renders a scene inside a frame div, applying the blur effect and video glyphs.
+  function art(p, cls, inner = "") {
+    return `<div class="${cls}${p.fx === "blur" ? " fx-blur" : ""}">${renderSceneSvg(p.scene)}${inner}</div>`;
+  }
+
+  const liveGroups = () => mockupState.groups.filter((g) => g.photos.length >= 2);
+
   function getFilteredGroups() {
-    if (mockupState.tab === "duplicates") return mockupState.groups.filter((g) => g.kind === "duplicates");
-    if (mockupState.tab === "similars") return mockupState.groups.filter((g) => g.kind === "similars");
-    return mockupState.groups.filter((g) => g.photos.some((p) => p.selected));
+    const groups = liveGroups();
+    if (mockupState.tab === "duplicates") return groups.filter((g) => g.kind === "duplicates");
+    if (mockupState.tab === "similars") return groups.filter((g) => g.kind === "similars");
+    return groups.filter((g) => g.photos.some((p) => p.selected));
+  }
+
+  function getFlatItems(tab) {
+    return tab === "bin" ? mockupState.bin.map((e) => e.item) : mockupState.flat[tab] || [];
   }
 
   function ensureValidMockupSelection(visibleGroups) {
@@ -313,6 +415,13 @@ const SITE_CONFIG = {
     let photo = group.photos.find((p) => p.id === mockupState.activePhotoId) || group.photos[0];
     mockupState.activePhotoId = photo.id;
     return { group, photo };
+  }
+
+  function ensureActiveItem(tab, items) {
+    if (!items.length) return null;
+    const found = items.find((it) => it.id === mockupState.activeItem[tab]) || items[0];
+    mockupState.activeItem[tab] = found.id;
+    return found;
   }
 
   function formatTagLabel(tag, md) {
@@ -325,147 +434,424 @@ const SITE_CONFIG = {
     const toastTextEl = document.getElementById("mockupToastText");
     if (!toastEl || !toastTextEl) return;
     toastTextEl.textContent = message;
+    // Restart the spring entrance on every new toast.
+    toastEl.hidden = true;
+    void toastEl.offsetWidth;
     toastEl.hidden = false;
     if (mockupState.toastTimer) clearTimeout(mockupState.toastTimer);
     mockupState.toastTimer = setTimeout(() => { toastEl.hidden = true; }, 3200);
   }
 
+  /* ---------- Bin actions ---------- */
+  function moveSelectionToBin() {
+    const tab = mockupState.tab;
+    const moved = [];
+    if (isFlatTab(tab)) {
+      const list = mockupState.flat[tab];
+      mockupState.flat[tab] = list.filter((it) => {
+        if (!it.selected) return true;
+        it.selected = false;
+        moved.push({ item: it, origin: { type: "flat", tab } });
+        return false;
+      });
+    } else {
+      liveGroups().forEach((g) => {
+        if (tab !== "selected" && g.kind !== tab) return;
+        g.photos = g.photos.filter((p) => {
+          if (!p.selected) return true;
+          p.selected = false;
+          moved.push({ item: p, origin: { type: "group", groupId: g.id } });
+          return false;
+        });
+      });
+    }
+    return moved;
+  }
+
+  function restoreAllFromBin() {
+    const count = mockupState.bin.length;
+    mockupState.bin.forEach(({ item, origin }) => {
+      if (origin.type === "flat") {
+        mockupState.flat[origin.tab].push(item);
+        mockupState.flat[origin.tab].sort((a, b) => a.order - b.order);
+      } else {
+        const g = mockupState.groups.find((x) => x.id === origin.groupId);
+        if (g) { g.photos.push(item); g.photos.sort((a, b) => a.order - b.order); }
+      }
+    });
+    mockupState.bin = [];
+    return count;
+  }
+
+  function resetMockupData() {
+    mockupState.groups = withOrder(createInitialGroups());
+    mockupState.flat = createInitialFlat();
+    mockupState.bin = [];
+    mockupState.activeItem = {};
+    mockupState.activeGroupId = "dup-1";
+    mockupState.activePhotoId = "d1-p1";
+  }
+
+  /* ---------- Render ---------- */
   function renderMockup() {
     const dict = I18N[currentLang];
     const md = dict.mockupDynamic;
-    let totalBytesMb = 0, totalPhotos = 0, selectedBytesMb = 0, selectedCount = 0;
+    const tab = mockupState.tab;
+    const flatMode = isFlatTab(tab);
+    const groups = liveGroups();
+    const groupPhotos = groups.flatMap((g) => g.photos);
+    const flatAll = ["blurry", "screenshots", "large"].flatMap((t) => mockupState.flat[t]);
+    const everything = groupPhotos.concat(flatAll);
+    const totalMb = sumMb(everything);
+    const selectedAll = everything.filter((p) => p.selected);
 
-    mockupState.groups.forEach((g) => g.photos.forEach((p) => {
-      totalBytesMb += p.sizeMb;
-      totalPhotos += 1;
-      if (p.selected) { selectedBytesMb += p.sizeMb; selectedCount += 1; }
-    }));
+    // Sidebar counts
+    const setCount = (key, text) => {
+      const el = document.querySelector(`[data-nav-count="${key}"]`);
+      if (el) el.textContent = text;
+    };
+    setCount("duplicates", fmtMb(sumMb(groups.filter((g) => g.kind === "duplicates").flatMap((g) => g.photos))));
+    setCount("similars", fmtMb(sumMb(groups.filter((g) => g.kind === "similars").flatMap((g) => g.photos))));
+    ["blurry", "screenshots", "large"].forEach((t) => setCount(t, fmtMb(sumMb(mockupState.flat[t]))));
+    setCount("selected", `${groupPhotos.filter((p) => p.selected).length} ${md.photosUnit}`);
+    setCount("bin", String(mockupState.bin.length));
 
     document.querySelectorAll("[data-mockup-tab]").forEach((btn) => {
-      btn.classList.toggle("is-active", btn.getAttribute("data-mockup-tab") === mockupState.tab);
+      btn.classList.toggle("is-active", btn.getAttribute("data-mockup-tab") === tab);
     });
-
-    const dupCount = document.querySelector('[data-mockup-tab="duplicates"] .mac-nav-count');
-    const simCount = document.querySelector('[data-mockup-tab="similars"] .mac-nav-count');
-    const selCount = document.getElementById("mockupSelectedNavCount");
-    if (dupCount) dupCount.textContent = fmtMb(48.6);
-    if (simCount) simCount.textContent = fmtMb(64.2);
-    if (selCount) selCount.textContent = `${selectedCount} ${md.photosUnit}`;
-
-    const selBytesEl = document.getElementById("mockupSelectedBytesLabel");
-    const storageFill = document.getElementById("mockupStorageFill");
-    if (selBytesEl) selBytesEl.textContent = fmtMb(selectedBytesMb);
-    if (storageFill) storageFill.style.width = `${Math.min(100, Math.max(6, (selectedBytesMb / totalBytesMb) * 100)).toFixed(1)}%`;
-
     document.querySelectorAll("[data-mockup-view]").forEach((btn) => {
       btn.classList.toggle("is-active", btn.getAttribute("data-mockup-view") === mockupState.viewMode);
     });
+    const compareLabel = document.getElementById("mockupCompareLabel");
+    if (compareLabel) compareLabel.textContent = flatMode ? dict.mockup.viewGrid : dict.mockup.viewCompare;
 
-    const visibleGroups = getFilteredGroups();
-    const activePair = ensureValidMockupSelection(visibleGroups);
-    const tabTitleMap = { duplicates: dict.mockup.navDuplicates, similars: dict.mockup.navSimilars, selected: dict.mockup.navSelected };
-    const visibleBytes = visibleGroups.reduce((sum, g) => sum + g.photos.reduce((s, p) => s + p.sizeMb, 0), 0);
+    const selBytesEl = document.getElementById("mockupSelectedBytesLabel");
+    const storageFill = document.getElementById("mockupStorageFill");
+    const storageTotalEl = document.getElementById("mockupStorageTotal");
+    if (selBytesEl) selBytesEl.textContent = fmtMb(sumMb(selectedAll));
+    if (storageTotalEl) storageTotalEl.textContent = fmtMb(totalMb);
+    if (storageFill) storageFill.style.width = `${Math.min(100, Math.max(4, (sumMb(selectedAll) / Math.max(totalMb, 1)) * 100)).toFixed(1)}%`;
 
+    const tabTitleMap = {
+      duplicates: dict.mockup.navDuplicates, similars: dict.mockup.navSimilars, selected: dict.mockup.navSelected,
+      blurry: dict.mockup.navBlurry, screenshots: dict.mockup.navScreenshots, large: dict.mockup.navLarge, bin: dict.mockup.navBin,
+    };
     const masterTitleEl = document.getElementById("mockupMasterTitle");
     const masterSubEl = document.getElementById("mockupMasterSubtitle");
-    if (masterTitleEl) masterTitleEl.textContent = tabTitleMap[mockupState.tab];
-    if (masterSubEl) masterSubEl.textContent = `${visibleGroups.length} ${md.groupsUnit} • ${fmtMb(visibleBytes)}`;
-
-    const aiBtn = document.getElementById("mockupAiScoreBtn");
-    if (aiBtn) aiBtn.hidden = !(activePair && activePair.group.kind === "similars");
-
     const groupListEl = document.getElementById("mockupGroupList");
-    if (groupListEl) {
-      groupListEl.innerHTML = !visibleGroups.length
-        ? `<div style="padding:20px 14px;font-size:12px;color:#8E8E93;">${md.emptySelected}</div>`
-        : visibleGroups.map((g) => {
-            const groupMb = g.photos.reduce((s, p) => s + p.sizeMb, 0);
-            const isActive = activePair && activePair.group.id === g.id;
-            const badge = g.kind === "similars"
-              ? `<span class="mac-group-badge is-ai">✦ ${fmtNum(g.bestScore, 1)}</span>`
-              : `<span class="mac-group-badge is-keep">✓ ${md.keepShort}</span>`;
-            return `<button type="button" class="mac-group-item ${isActive ? "is-active" : ""}" data-select-group="${g.id}">
-              <div class="mac-group-thumb">${renderSceneSvg(g.thumbScene)}</div>
-              <div class="mac-group-info">
-                <div class="mac-group-name-row"><span class="mac-group-name">${g.title}</span><span class="mac-group-size">${fmtMb(groupMb)}</span></div>
-                <div class="mac-group-sub-row"><span>${g.photos.length} ${md.photosUnit}</span>${badge}</div>
-              </div>
-            </button>`;
-          }).join("");
-    }
-
     const metaEl = document.getElementById("mockupPhotoMeta");
     const stageEl = document.getElementById("mockupStage");
+    if (masterTitleEl) masterTitleEl.textContent = tabTitleMap[tab];
 
-    if (!activePair) {
-      if (metaEl) metaEl.innerHTML = "";
-      if (stageEl) stageEl.innerHTML = `<div style="margin:auto;text-align:center;color:#8E8E93;font-size:13px;">${md.emptySelected}</div>`;
-    } else {
-      const { group, photo } = activePair;
-      const isSim = group.kind === "similars";
-      const renderTagPills = (tags) => (tags || []).map((t) => {
-        const cls = t.tone === "positive" ? "mac-pill-positive" : t.tone === "warn" ? "mac-pill-warn" : "mac-pill-amber";
-        return `<span class="mac-pill ${cls}">${t.tone === "positive" ? "✓ " : "⚠ "}${formatTagLabel(t, md)}</span>`;
-      }).join("");
+    const aiBtn = document.getElementById("mockupAiScoreBtn");
+    const restoreBtn = document.getElementById("mockupRestoreBtn");
+    if (restoreBtn) restoreBtn.hidden = !(tab === "bin" && mockupState.bin.length > 0);
 
-      const badgesHtml = !isSim
-        ? (photo.isKeep
-            ? `<span class="mac-pill mac-pill-keep">${md.recommendedKeepLargest}</span>`
-            : `<span class="mac-pill mac-pill-tech">${photo.selected ? md.selectedForTrash : md.keepingClickToSelect}</span>`)
-        : `<span class="mac-pill mac-pill-ai">✦ ${fmtNum(photo.aesthetic, 1)} / 100</span>
-           <span class="mac-pill mac-pill-tech">★ ${md.techLabel} ${fmtNum(photo.tech, 1)}</span>${renderTagPills(photo.tags)}`;
+    let footerItems = [];
+    let footerSelected = [];
 
-      if (metaEl) {
-        metaEl.innerHTML = `<div class="mac-meta-file"><div class="mac-meta-filename">${photo.name}</div><div class="mac-meta-specs">${fmtMb(photo.sizeMb)} • ${photo.dims}</div></div><div class="mac-meta-badges">${badgesHtml}</div>`;
+    if (flatMode) {
+      const items = getFlatItems(tab);
+      const active = ensureActiveItem(tab, items);
+      const inBin = tab === "bin";
+      footerItems = items;
+      footerSelected = inBin ? items : items.filter((it) => it.selected);
+      if (aiBtn) aiBtn.hidden = true;
+      if (masterSubEl) masterSubEl.textContent = `${items.length} ${md.itemsUnit} • ${fmtMb(sumMb(items))}`;
+
+      if (groupListEl) {
+        groupListEl.innerHTML = !items.length
+          ? `<div class="mac-empty">${inBin ? md.emptyBin : md.emptyTab}</div>`
+          : items.map((it) => {
+              const isActive = active && active.id === it.id;
+              const thumbExtra = it.video ? `<span class="mac-thumb-play">${playSvg(8)}</span>` : "";
+              const right = it.selected && !inBin ? `<span class="mac-group-badge is-sel">✓ ${md.selectedForTrash}</span>` : `<span>${it.duration || it.dims}</span>`;
+              return `<button type="button" class="mac-group-item ${isActive ? "is-active" : ""}" data-select-item="${it.id}">
+                ${art(it, "mac-group-thumb", thumbExtra)}
+                <div class="mac-group-info">
+                  <div class="mac-group-name-row"><span class="mac-group-name">${it.name}</span><span class="mac-group-size">${fmtMb(it.sizeMb)}</span></div>
+                  <div class="mac-group-sub-row">${right}</div>
+                </div>
+              </button>`;
+            }).join("");
       }
 
-      if (stageEl) {
-        const checkSvg = `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#FFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`;
-        if (mockupState.viewMode === "single") {
-          const overlayScore = isSim ? `<div class="mac-overlay-score">✦ ${fmtNum(photo.aesthetic, 1)} / 100</div>` : "";
-          const filmstrip = group.photos.map((p) => {
-            const cls = [p.id === photo.id ? "is-focused" : "", p.isKeep ? "is-keep-best" : "", p.selected ? "is-selected-trash" : ""].filter(Boolean).join(" ");
-            const sub = !isSim
-              ? (p.isKeep ? `${fmtMb(p.sizeMb)} • ✓ ${md.keepShort}` : fmtMb(p.sizeMb))
-              : `✦ ${fmtNum(p.aesthetic, 1)} • ${p.tags && p.tags[0] ? formatTagLabel(p.tags[0], md) : ""}`;
-            return `<button type="button" class="mac-film-card ${cls}" data-select-photo="${p.id}">
-              <div class="mac-film-thumb">${renderSceneSvg(p.scene)}</div>
-              <div class="mac-film-meta"><div class="mac-film-title">${p.name}</div><div class="mac-film-sub">${sub}</div></div>
-            </button>`;
-          }).join("");
+      if (!active) {
+        if (metaEl) metaEl.innerHTML = "";
+        if (stageEl) stageEl.innerHTML = `<div class="mac-empty">${inBin ? md.emptyBin : md.emptyTab}</div>`;
+      } else {
+        const tag = inBin
+          ? `<span class="mac-pill mac-pill-tech">${md.inBin}</span>`
+          : tab === "blurry"
+          ? `<span class="mac-pill mac-pill-amber">⚠ ${md.techLabel}: ${fmtNum(active.blurScore || 0, 1)}</span>`
+          : tab === "screenshots"
+          ? `<span class="mac-pill mac-pill-positive">${md.screenshotTag}</span>`
+          : active.video
+          ? `<span class="mac-pill mac-pill-positive">▶ Video • ${active.duration}</span>`
+          : `<span class="mac-pill mac-pill-amber">${md.largeTag}</span>`;
+        if (metaEl) metaEl.innerHTML = `<div class="mac-meta-file"><div class="mac-meta-filename">${active.name}</div><div class="mac-meta-specs">${fmtMb(active.sizeMb)} • ${active.dims}</div></div><div class="mac-meta-badges">${tag}</div>`;
 
-          stageEl.innerHTML = `<div class="mac-single-canvas-wrap">
-            <button type="button" class="mac-select-toggle ${photo.selected ? "is-selected" : ""}" data-toggle-trash="${photo.id}">
-              <span class="mac-checkbox-box">${photo.selected ? checkSvg : ""}</span>
-              <span>${photo.selected ? md.selectedForTrash : md.keepingClickToSelect}</span>
-            </button>${overlayScore}
-            <div class="mac-canvas-art">${renderSceneSvg(photo.scene)}</div>
-          </div><div class="mac-filmstrip">${filmstrip}</div>`;
-        } else {
-          const cards = group.photos.map((p) => {
-            const cls = [p.isKeep ? "is-keep-best" : "", p.selected ? "is-selected-trash" : ""].filter(Boolean).join(" ");
-            const detail = !isSim
-              ? (p.isKeep ? `<span class="mac-pill mac-pill-keep" style="align-self:flex-start;">${md.recommendedKeepLargest}</span>` : `<span class="mac-pill mac-pill-tech" style="align-self:flex-start;">${fmtMb(p.sizeMb)}</span>`)
-              : `<div style="display:flex;flex-wrap:wrap;gap:5px;"><span class="mac-pill mac-pill-ai">✦ ${fmtNum(p.aesthetic, 1)}</span>${renderTagPills(p.tags)}</div>
-                 <div class="mac-metric-bars">
-                   <div class="mac-bar-row"><span class="mac-bar-label">${md.compBarLabel}</span><div class="mac-bar-track"><div class="mac-bar-fill" style="width:${p.compBar}%;background:#5E5CE6;"></div></div></div>
-                   ${p.faceBar !== null ? `<div class="mac-bar-row"><span class="mac-bar-label">${md.faceBarLabel}</span><div class="mac-bar-track"><div class="mac-bar-fill" style="width:${p.faceBar}%;background:${p.closedEyes ? "#FF453A" : "#30D158"};"></div></div></div>` : ""}
-                 </div>`;
-            return `<div class="mac-compare-card ${cls}" data-toggle-trash="${p.id}">
-              <div class="mac-compare-art">${renderSceneSvg(p.scene)}</div>
-              <div class="mac-compare-head"><span class="mac-compare-name">${p.name}</span><span class="mac-checkbox-box">${p.selected ? checkSvg : ""}</span></div>
-              <div style="font-size:11px;color:#8E8E93;">${fmtMb(p.sizeMb)} • ${p.dims}</div>${detail}
-            </div>`;
-          }).join("");
-          stageEl.innerHTML = `<div class="mac-compare-grid">${cards}</div>`;
+        if (stageEl) {
+          const toggle = (it, extraCls = "") => inBin ? "" : `<button type="button" class="mac-select-toggle mac-over ${it.selected ? "lg-tint is-checked" : "lg-btn"} ${extraCls}" data-toggle-item="${it.id}">
+              <span class="mac-checkbox-box">${it.selected ? CHECK_SVG : ""}</span>
+              <span>${it.selected ? md.selectedForTrash : md.keepingClickToSelect}</span>
+            </button>`;
+          if (mockupState.viewMode === "single") {
+            const videoOverlay = active.video
+              ? `<button type="button" class="mac-play-btn mac-over lg-btn" aria-label="Play">${playSvg(22)}</button><span class="mac-duration mac-over">${active.duration}</span>`
+              : "";
+            const idx = items.indexOf(active);
+            const start = Math.max(0, Math.min(idx - 1, items.length - 3));
+            const strip = items.slice(start, start + 3).map((it) => {
+              const cls = [it.id === active.id ? "is-focused" : "", it.selected && !inBin ? "is-selected-trash" : ""].filter(Boolean).join(" ");
+              return `<button type="button" class="mac-film-card ${cls}" data-select-item="${it.id}">
+                ${art(it, "mac-film-thumb", it.video ? `<span class="mac-thumb-play">${playSvg(8)}</span>` : "")}
+                <div class="mac-film-meta"><div class="mac-film-title">${it.name}</div><div class="mac-film-sub">${fmtMb(it.sizeMb)}${it.duration ? ` • ${it.duration}` : ""}</div></div>
+              </button>`;
+            }).join("");
+            stageEl.innerHTML = `<div class="mac-single-canvas-wrap lg-fade-swap">
+                ${toggle(active)}
+                ${art(active, "mac-canvas-art", "")}
+                ${videoOverlay}
+              </div><div class="mac-filmstrip">${strip}</div>`;
+          } else {
+            const cards = items.map((it) => {
+              const cls = it.selected && !inBin ? "is-selected-trash" : "";
+              return `<div class="mac-compare-card ${cls}" ${inBin ? `data-select-item="${it.id}"` : `data-toggle-item="${it.id}"`}>
+                ${art(it, "mac-compare-art", it.video ? `<span class="mac-duration">${it.duration}</span>` : "")}
+                <div class="mac-compare-head"><span class="mac-compare-name">${it.name}</span>${inBin ? "" : `<span class="mac-checkbox-box ${it.selected ? "is-checked" : ""}">${it.selected ? CHECK_SVG : ""}</span>`}</div>
+                <div class="mac-compare-sub">${fmtMb(it.sizeMb)} • ${it.dims}</div>
+              </div>`;
+            }).join("");
+            stageEl.innerHTML = `<div class="mac-compare-grid lg-fade-swap">${cards}</div>`;
+          }
+        }
+      }
+    } else {
+      const visibleGroups = getFilteredGroups();
+      const activePair = ensureValidMockupSelection(visibleGroups);
+      const visiblePhotos = visibleGroups.flatMap((g) => g.photos);
+      footerItems = visiblePhotos;
+      footerSelected = visiblePhotos.filter((p) => p.selected);
+      if (masterSubEl) masterSubEl.textContent = `${visibleGroups.length} ${md.groupsUnit} • ${fmtMb(sumMb(visiblePhotos))}`;
+      if (aiBtn) aiBtn.hidden = !(activePair && activePair.group.kind === "similars");
+
+      if (groupListEl) {
+        groupListEl.innerHTML = !visibleGroups.length
+          ? `<div class="mac-empty">${tab === "selected" ? md.emptySelected : md.emptyTab}</div>`
+          : visibleGroups.map((g) => {
+              const isActive = activePair && activePair.group.id === g.id;
+              const badge = g.kind === "similars"
+                ? `<span class="mac-group-badge is-ai">✦ ${fmtNum(g.bestScore, 1)}</span>`
+                : `<span class="mac-group-badge is-keep">✓ ${md.keepShort}</span>`;
+              return `<button type="button" class="mac-group-item ${isActive ? "is-active" : ""}" data-select-group="${g.id}">
+                <div class="mac-group-thumb">${renderSceneSvg(g.thumbScene)}</div>
+                <div class="mac-group-info">
+                  <div class="mac-group-name-row"><span class="mac-group-name">${g.title}</span><span class="mac-group-size">${fmtMb(sumMb(g.photos))}</span></div>
+                  <div class="mac-group-sub-row"><span>${g.photos.length} ${md.photosUnit}</span>${badge}</div>
+                </div>
+              </button>`;
+            }).join("");
+      }
+
+      if (!activePair) {
+        if (metaEl) metaEl.innerHTML = "";
+        if (stageEl) stageEl.innerHTML = `<div class="mac-empty">${tab === "selected" ? md.emptySelected : md.emptyTab}</div>`;
+      } else {
+        const { group, photo } = activePair;
+        const isSim = group.kind === "similars";
+        const renderTagPills = (tags) => (tags || []).map((t) => {
+          const cls = t.tone === "positive" ? "mac-pill-positive" : t.tone === "warn" ? "mac-pill-warn" : "mac-pill-amber";
+          return `<span class="mac-pill ${cls}">${t.tone === "positive" ? "✓ " : "⚠ "}${formatTagLabel(t, md)}</span>`;
+        }).join("");
+
+        const badgesHtml = !isSim
+          ? (photo.isKeep
+              ? `<span class="mac-pill mac-pill-keep">${md.recommendedKeepLargest}</span>`
+              : `<span class="mac-pill mac-pill-tech">${photo.selected ? md.selectedForTrash : md.keepingClickToSelect}</span>`)
+          : `<span class="mac-pill mac-pill-ai">✦ ${fmtNum(photo.aesthetic, 1)} / 100</span>
+             <span class="mac-pill mac-pill-tech">★ ${md.techLabel} ${fmtNum(photo.tech, 1)}</span>${renderTagPills(photo.tags)}`;
+
+        if (metaEl) {
+          metaEl.innerHTML = `<div class="mac-meta-file"><div class="mac-meta-filename">${photo.name}</div><div class="mac-meta-specs">${fmtMb(photo.sizeMb)} • ${photo.dims}</div></div><div class="mac-meta-badges">${badgesHtml}</div>`;
+        }
+
+        if (stageEl) {
+          if (mockupState.viewMode === "single") {
+            const overlayScore = isSim ? `<div class="mac-overlay-score mac-over">✦ ${fmtNum(photo.aesthetic, 1)} / 100</div>` : "";
+            const filmstrip = group.photos.map((p) => {
+              const cls = [p.id === photo.id ? "is-focused" : "", p.isKeep ? "is-keep-best" : "", p.selected ? "is-selected-trash" : ""].filter(Boolean).join(" ");
+              const sub = !isSim
+                ? (p.isKeep ? `${fmtMb(p.sizeMb)} • ✓ ${md.keepShort}` : fmtMb(p.sizeMb))
+                : `✦ ${fmtNum(p.aesthetic, 1)} • ${p.tags && p.tags[0] ? formatTagLabel(p.tags[0], md) : ""}`;
+              return `<button type="button" class="mac-film-card ${cls}" data-select-photo="${p.id}">
+                <div class="mac-film-thumb">${renderSceneSvg(p.scene)}</div>
+                <div class="mac-film-meta"><div class="mac-film-title">${p.name}</div><div class="mac-film-sub">${sub}</div></div>
+              </button>`;
+            }).join("");
+
+            stageEl.innerHTML = `<div class="mac-single-canvas-wrap lg-fade-swap">
+              <button type="button" class="mac-select-toggle mac-over ${photo.selected ? "lg-tint is-checked" : "lg-btn"}" data-toggle-trash="${photo.id}">
+                <span class="mac-checkbox-box">${photo.selected ? CHECK_SVG : ""}</span>
+                <span>${photo.selected ? md.selectedForTrash : md.keepingClickToSelect}</span>
+              </button>${overlayScore}
+              <div class="mac-canvas-art">${renderSceneSvg(photo.scene)}</div>
+            </div><div class="mac-filmstrip">${filmstrip}</div>`;
+          } else {
+            const cards = group.photos.map((p) => {
+              const cls = [p.isKeep ? "is-keep-best" : "", p.selected ? "is-selected-trash" : ""].filter(Boolean).join(" ");
+              const detail = !isSim
+                ? (p.isKeep ? `<span class="mac-pill mac-pill-keep" style="align-self:flex-start;">${md.recommendedKeepLargest}</span>` : `<span class="mac-pill mac-pill-tech" style="align-self:flex-start;">${fmtMb(p.sizeMb)}</span>`)
+                : `<div style="display:flex;flex-wrap:wrap;gap:5px;"><span class="mac-pill mac-pill-ai">✦ ${fmtNum(p.aesthetic, 1)}</span>${renderTagPills(p.tags)}</div>
+                   <div class="mac-metric-bars">
+                     <div class="mac-bar-row"><span class="mac-bar-label">${md.compBarLabel}</span><div class="mac-bar-track"><div class="mac-bar-fill" style="width:${p.compBar}%;background:#5E5CE6;"></div></div></div>
+                     ${p.faceBar !== null ? `<div class="mac-bar-row"><span class="mac-bar-label">${md.faceBarLabel}</span><div class="mac-bar-track"><div class="mac-bar-fill" style="width:${p.faceBar}%;background:${p.closedEyes ? "#FF453A" : "#30D158"};"></div></div></div>` : ""}
+                   </div>`;
+              return `<div class="mac-compare-card ${cls}" data-toggle-trash="${p.id}">
+                <div class="mac-compare-art">${renderSceneSvg(p.scene)}</div>
+                <div class="mac-compare-head"><span class="mac-compare-name">${p.name}</span><span class="mac-checkbox-box ${p.selected ? "is-checked" : ""}">${p.selected ? CHECK_SVG : ""}</span></div>
+                <div class="mac-compare-sub">${fmtMb(p.sizeMb)} • ${p.dims}</div>${detail}
+              </div>`;
+            }).join("");
+            stageEl.innerHTML = `<div class="mac-compare-grid lg-fade-swap">${cards}</div>`;
+          }
         }
       }
     }
 
+    // Footer: one primary action, like the app.
     const footerSummaryEl = document.getElementById("mockupFooterSummary");
+    const trashBtn = document.getElementById("mockupTrashBtn");
     const trashBtnLabelEl = document.getElementById("mockupTrashBtnLabel");
-    if (footerSummaryEl) footerSummaryEl.textContent = `${md.footerTotalPrefix}: ${fmtMb(totalBytesMb)} • ${totalPhotos} ${md.photosUnit}`;
-    if (trashBtnLabelEl) trashBtnLabelEl.textContent = `${md.moveToTrashPrefix} (${fmtMb(selectedBytesMb)})`;
+    const trashBtnIconEl = document.getElementById("mockupTrashBtnIcon");
+    const unit = flatMode ? md.itemsUnit : md.photosUnit;
+    if (footerSummaryEl) footerSummaryEl.textContent = `${md.footerTotalPrefix}: ${fmtMb(sumMb(footerItems))} • ${footerItems.length} ${unit}`;
+    if (trashBtn && trashBtnLabelEl && trashBtnIconEl) {
+      const isBin = tab === "bin";
+      trashBtn.classList.toggle("lg-red", isBin);
+      trashBtnIconEl.innerHTML = isBin ? ICON_TRASH : ICON_BIN;
+      trashBtnLabelEl.textContent = `${isBin ? md.emptyBinPrefix : md.moveToBinPrefix} (${fmtMb(sumMb(footerSelected))})`;
+      trashBtn.disabled = footerSelected.length === 0;
+    }
+
+    updateLiquidThumbs(true);
+  }
+
+  /* =====================================================================
+     Liquid Glass engine (same model as the desktop app)
+     - Sliding lens: one absolutely-positioned thumb per container, moved
+       with transform and stretched along its travel like a droplet.
+     - Pointer: one passive, rAF-coalesced listener writes CSS variables on
+       the element under the pointer only (specular, rim angle, press jelly).
+     ===================================================================== */
+  const reduceMotion = () => window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function placeThumb(container, animate) {
+    const thumb = container.querySelector(":scope > [data-thumb]");
+    if (!thumb) return;
+    const target = container.querySelector(":scope > .is-active");
+    if (!target || target.offsetParent === null) {
+      thumb.setAttribute("data-hidden", "");
+      thumb._lg = null;
+      return;
+    }
+    const x = target.offsetLeft, y = target.offsetTop, w = target.offsetWidth, h = target.offsetHeight;
+    const prev = thumb._lg;
+    if (prev && prev.x === x && prev.y === y && prev.w === w && prev.h === h) return;
+    const instant = !animate || !prev;
+    if (instant) thumb.setAttribute("data-instant", "");
+    thumb.style.setProperty("--lg-x0", `${x}px`);
+    thumb.style.setProperty("--lg-y0", `${y}px`);
+    thumb.style.setProperty("--lg-w", `${w}px`);
+    thumb.style.setProperty("--lg-h", `${h}px`);
+    thumb.removeAttribute("data-hidden");
+    if (instant) {
+      void thumb.offsetWidth;
+      thumb.removeAttribute("data-instant");
+    } else if (typeof thumb.animate === "function" && !reduceMotion()) {
+      const axisY = container.getAttribute("data-thumb-axis") === "y" && Math.abs(y - prev.y) > Math.abs(x - prev.x);
+      const dist = axisY ? Math.abs(y - prev.y) : Math.abs(x - prev.x);
+      if (dist > 1) {
+        const size = axisY ? h : w;
+        const s = Math.min(0.32, (dist / Math.max(size, 1)) * 0.14 + 0.06);
+        const mid = axisY ? `${1 - s * 0.12} ${1 + s * 0.9}` : `${1 + s} ${1 - s * 0.45}`;
+        thumb.animate([{ scale: "1 1" }, { scale: mid, offset: 0.32 }, { scale: "1 1" }], { duration: 560, easing: "cubic-bezier(0.3, 0.7, 0.2, 1)" });
+      }
+    }
+    thumb._lg = { x, y, w, h };
+  }
+
+  function updateLiquidThumbs(animate) {
+    document.querySelectorAll("[data-thumb]").forEach((t) => placeThumb(t.parentElement, animate));
+  }
+
+  function initLiquidPointer() {
+    const SELECTOR = ".lg-btn, .lg-tint, .btn";
+    let hoverEl = null, hoverRect = null, press = null, frame = 0, lastX = 0, lastY = 0, lastTarget = null;
+    const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+    const find = (t) => {
+      if (!(t instanceof Element)) return null;
+      const el = t.closest(SELECTOR);
+      return el && !el.disabled ? el : null;
+    };
+    const light = (el, r, x, y) => {
+      const lx = x - r.left, ly = y - r.top;
+      el.style.setProperty("--lg-x", `${lx.toFixed(1)}px`);
+      el.style.setProperty("--lg-y", `${ly.toFixed(1)}px`);
+      const ang = (Math.atan2(lx - r.width / 2, -(ly - r.height / 2)) * 180) / Math.PI;
+      el.style.setProperty("--lg-angle", `${ang.toFixed(1)}deg`);
+    };
+    const jelly = (p, x, y) => {
+      if (reduceMotion()) return;
+      const dx = x - p.sx, dy = y - p.sy;
+      const fx = clamp(Math.abs(dx) / Math.max(p.r.width, 1), 0, 1);
+      const fy = clamp(Math.abs(dy) / Math.max(p.r.height, 1), 0, 1);
+      const st = p.el.style;
+      st.setProperty("--lg-tx", `${clamp(dx * 0.22, -7, 7).toFixed(2)}px`);
+      st.setProperty("--lg-ty", `${clamp(dy * 0.22, -5, 5).toFixed(2)}px`);
+      st.setProperty("--lg-sx", (p.swell + fx * 0.07 - fy * 0.035).toFixed(4));
+      st.setProperty("--lg-sy", (p.swell + fy * 0.07 - fx * 0.035).toFixed(4));
+    };
+    const flush = () => {
+      frame = 0;
+      if (press) { light(press.el, press.r, lastX, lastY); jelly(press, lastX, lastY); return; }
+      const el = find(lastTarget);
+      if (el !== hoverEl) {
+        if (hoverEl) hoverEl.style.removeProperty("--lg-angle");
+        hoverEl = el;
+        hoverRect = el ? el.getBoundingClientRect() : null;
+      }
+      if (hoverEl) light(hoverEl, hoverRect || (hoverRect = hoverEl.getBoundingClientRect()), lastX, lastY);
+    };
+    const schedule = () => { if (!frame) frame = requestAnimationFrame(flush); };
+    document.addEventListener("pointermove", (e) => {
+      if (e.pointerType === "touch" && !press) return;
+      lastX = e.clientX; lastY = e.clientY; lastTarget = e.target; schedule();
+    }, { passive: true });
+    document.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0) return;
+      const el = find(e.target);
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      const swell = r.width < 44 ? 1.1 : r.width < 140 ? 1.05 : r.width < 320 ? 1.03 : 1.012;
+      press = { el, r, sx: e.clientX, sy: e.clientY, id: e.pointerId, swell };
+      el.setAttribute("data-lg-pressed", "");
+      lastX = e.clientX; lastY = e.clientY;
+      light(el, r, lastX, lastY); jelly(press, lastX, lastY);
+    }, { passive: true, capture: true });
+    const release = (e) => {
+      if (!press || (e && e.pointerId !== undefined && e.pointerId !== press.id)) return;
+      const el = press.el;
+      press = null;
+      el.removeAttribute("data-lg-pressed");
+      ["--lg-tx", "--lg-ty", "--lg-sx", "--lg-sy"].forEach((k) => el.style.removeProperty(k));
+      hoverRect = null;
+      schedule();
+    };
+    document.addEventListener("pointerup", release, { passive: true, capture: true });
+    document.addEventListener("pointercancel", release, { passive: true, capture: true });
+    window.addEventListener("blur", () => release(), { passive: true });
+    document.addEventListener("scroll", () => { hoverRect = null; }, { passive: true, capture: true });
   }
 
   function applyVisitorOsHighlight() {
@@ -609,10 +995,12 @@ const SITE_CONFIG = {
     document.querySelectorAll("[data-mockup-tab]").forEach((btn) => {
       btn.addEventListener("click", () => {
         mockupState.tab = btn.getAttribute("data-mockup-tab");
-        const visible = getFilteredGroups();
-        if (visible.length) {
-          mockupState.activeGroupId = visible[0].id;
-          mockupState.activePhotoId = visible[0].photos[0].id;
+        if (!isFlatTab(mockupState.tab)) {
+          const visible = getFilteredGroups();
+          if (visible.length) {
+            mockupState.activeGroupId = visible[0].id;
+            mockupState.activePhotoId = visible[0].photos[0].id;
+          }
         }
         renderMockup();
       });
@@ -621,8 +1009,8 @@ const SITE_CONFIG = {
     const winEl = document.getElementById("mockupWindow");
     const collapseBtn = document.getElementById("mockupSidebarToggle");
     const expandBtn = document.getElementById("mockupSidebarExpand");
-    if (winEl && collapseBtn) collapseBtn.addEventListener("click", () => winEl.classList.add("is-sidebar-collapsed"));
-    if (winEl && expandBtn) expandBtn.addEventListener("click", () => winEl.classList.remove("is-sidebar-collapsed"));
+    if (winEl && collapseBtn) collapseBtn.addEventListener("click", () => { winEl.classList.add("is-sidebar-collapsed"); updateLiquidThumbs(false); });
+    if (winEl && expandBtn) expandBtn.addEventListener("click", () => { winEl.classList.remove("is-sidebar-collapsed"); updateLiquidThumbs(false); });
 
     document.querySelectorAll("[data-mockup-view]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -645,6 +1033,19 @@ const SITE_CONFIG = {
           renderMockup();
           return;
         }
+        const itemToggle = e.target.closest("[data-toggle-item]");
+        if (itemToggle) {
+          const id = itemToggle.getAttribute("data-toggle-item");
+          const it = getFlatItems(mockupState.tab).find((x) => x.id === id);
+          if (it) { it.selected = !it.selected; mockupState.activeItem[mockupState.tab] = id; renderMockup(); }
+          return;
+        }
+        const itemBtn = e.target.closest("[data-select-item]");
+        if (itemBtn) {
+          mockupState.activeItem[mockupState.tab] = itemBtn.getAttribute("data-select-item");
+          renderMockup();
+          return;
+        }
         const toggleBtn = e.target.closest("[data-toggle-trash]");
         if (toggleBtn) {
           const pid = toggleBtn.getAttribute("data-toggle-trash");
@@ -659,9 +1060,18 @@ const SITE_CONFIG = {
     const autoBtn = document.getElementById("mockupAutoSelectBtn");
     if (autoBtn) {
       autoBtn.addEventListener("click", () => {
+        const md = I18N[currentLang].mockupDynamic;
+        const tab = mockupState.tab;
+        if (tab === "bin") return;
+        if (isFlatTab(tab)) {
+          mockupState.flat[tab].forEach((it) => { it.selected = true; });
+          renderMockup();
+          showMockupToast(md.toastAutoSelectedFlat);
+          return;
+        }
         mockupState.groups.forEach((g) => g.photos.forEach((p) => { p.selected = !p.isKeep; }));
         renderMockup();
-        showMockupToast(I18N[currentLang].mockupDynamic.toastAutoSelected);
+        showMockupToast(md.toastAutoSelected);
       });
     }
 
@@ -669,7 +1079,45 @@ const SITE_CONFIG = {
     if (aiBtn) aiBtn.addEventListener("click", () => showMockupToast(I18N[currentLang].mockupDynamic.toastAiInfo));
 
     const trashBtn = document.getElementById("mockupTrashBtn");
-    if (trashBtn) trashBtn.addEventListener("click", () => showMockupToast(I18N[currentLang].mockupDynamic.toastTrashDemo));
+    if (trashBtn) {
+      trashBtn.addEventListener("click", () => {
+        const md = I18N[currentLang].mockupDynamic;
+        if (mockupState.tab === "bin") {
+          const n = mockupState.bin.length;
+          if (!n) return;
+          const mb = fmtMb(sumMb(mockupState.bin.map((e) => e.item)));
+          mockupState.bin = [];
+          renderMockup();
+          showMockupToast(md.toastEmptied(n, mb));
+          return;
+        }
+        const moved = moveSelectionToBin();
+        if (!moved.length) { showMockupToast(md.toastNothing); return; }
+        mockupState.bin.push(...moved);
+        renderMockup();
+        showMockupToast(md.toastBinned(moved.length, fmtMb(sumMb(moved.map((e) => e.item)))));
+      });
+    }
+
+    const restoreBtn = document.getElementById("mockupRestoreBtn");
+    if (restoreBtn) {
+      restoreBtn.addEventListener("click", () => {
+        const n = restoreAllFromBin();
+        renderMockup();
+        if (n) showMockupToast(I18N[currentLang].mockupDynamic.toastRestored(n));
+      });
+    }
+
+    const resetBtn = document.getElementById("mockupResetBtn");
+    if (resetBtn) {
+      resetBtn.addEventListener("click", () => {
+        resetMockupData();
+        renderMockup();
+        showMockupToast(I18N[currentLang].mockupDynamic.toastReset);
+      });
+    }
+
+    window.addEventListener("resize", () => updateLiquidThumbs(false), { passive: true });
 
     const copyBtn = document.getElementById("copyXattrBtn");
     const copyLabel = document.getElementById("copyXattrLabel");
@@ -705,7 +1153,10 @@ const SITE_CONFIG = {
     applyVisitorOsHighlight();
     applyReleaseStateToDom();
     bindEvents();
+    initLiquidPointer();
     applyLanguage(currentLang);
     resolveLatestGitHubRelease();
+    // Web fonts / images can shift label widths after first paint.
+    window.addEventListener("load", () => updateLiquidThumbs(false), { once: true });
   });
 })();
